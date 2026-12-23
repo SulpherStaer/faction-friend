@@ -12,7 +12,8 @@ local watched = factions[2]
 local chat = { increased = "Reputation with %s increased by %d.", decreased = "Reputation with %s decreased by %d." }
 
 -- A frame that remembers what was last set on it; methods nobody checks do nothing.
-local function newFrame(_, _, parent)
+local newFrame
+function newFrame(_, _, parent)
     local frame = { parent = parent, scripts = {} }
     function frame:SetShown(isShown)
         self.shown = isShown
@@ -46,6 +47,18 @@ local function newFrame(_, _, parent)
     end
     function frame:HookScript(name, handler)
         self.scripts[name] = handler
+    end
+    function frame:SetStatusBarTexture(atlas)
+        self.atlas = atlas
+    end
+    function frame:SetPlaying(isPlaying)
+        self.playing = isPlaying
+    end
+    function frame.CreateAnimationGroup()
+        return newFrame()
+    end
+    function frame.CreateAnimation()
+        return newFrame()
     end
     return setmetatable(frame, {
         __index = function(_, key)
@@ -255,12 +268,18 @@ local function testBar()
     fire("BAG_UPDATE_DELAYED")
     settle()
     assert(bar.turninShading.shown and not bar.turninMarker.shown)
+    -- and it turns gold and pulses, because that is enough for the next standing
+    assert(bar.turninPulse.playing and bar.turninShading.atlas:find("Yellow"))
+end
+testBar()
 
+local function testSwitchingBar()
     -- another faction shows at once
     owned = { [21377] = 5 }
     watched, bar.factionID, bar.value, bar.max = factions[3], 576, 100, 3000
     bar:Update()
     assert(bar.turninShading.value == 150)
+    assert(not bar.turninPulse.playing and bar.turninShading.atlas == "fill")
 
     -- nothing to show with no faction tracked
     watched = nil
@@ -269,7 +288,7 @@ local function testBar()
     bar.scripts.OnEnter(bar)
     assert(not bar.turninShading.shown and not GameTooltip.shown)
 end
-testBar()
+testSwitchingBar()
 
 local STANDINGS = { [4] = 0, [5] = 3000, [6] = 9000, [8] = 42000 }
 local function expectPotential(factionID, reaction, items, expected)
@@ -396,9 +415,10 @@ local function testBreakdown()
     end
     addon.addFactionToTooltip(GameTooltip, { factionID = 609, name = "Circle", reaction = 4, currentStanding = 2900 })
     assert(
-        tooltipLines[#tooltipLines] == "After turn-ins: | FACTION_STANDING_LABEL5 (200/6000)",
-        tooltipLines[#tooltipLines]
+        tooltipLines[#tooltipLines - 1] == "After turn-ins: | FACTION_STANDING_LABEL5 (200/6000)",
+        tooltipLines[#tooltipLines - 1]
     )
+    assert(tooltipLines[#tooltipLines] == "Someone is about to like you a lot more.", tooltipLines[#tooltipLines])
 end
 testBreakdown()
 

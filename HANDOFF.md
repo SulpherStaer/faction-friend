@@ -18,6 +18,9 @@ old addon is commit `3d7a531`; look there first if Sil misses something else.
 It is our own code now, on the full Lua standard. It handles only the standard Hated to Exalted standings: RankedBoost
 lists no renown, friendship or paragon faction on Forever.
 
+There is a surprise for Sil in here. Until Sil says they found it, don't explain it, and don't mention it in the readme,
+commit messages or replies. Future sessions: the details are at the bottom of this file.
+
 ## Checked in game
 
 Sil, 2026-12-23: handing in ears no longer makes the bar's end point jump, and the addon behaves correctly. Not
@@ -52,3 +55,36 @@ The old amounts were retail's, up to 40 times too high. Checked 2026-12-23:
   repeats.
 - Cloth donations are left out on purpose: the addon would mark every stack of cloth, for every city.
 - Small one-item city turn-ins (eggs, Morrowgrain, Pristine Yeti Hide and the like) are left out; nobody asked for them.
+
+## SPOILER: the surprise (Sil, stop reading here)
+
+.
+
+.
+
+.
+
+**Why it is there.** On 2026-12-23 Sil asked "If I asked you 'Surprise me', what would you do?", and wanted to be
+surprised rather than told. They chose not to peek and to let it happen in play. It also fills a real gap: the marker
+hides at the end of the bar, so nothing showed that you already own enough for the next standing.
+
+**What it does.** Once the turn-ins you own are enough for the next standing:
+
+- the grey shading on the bar turns gold and slowly pulses (`styleShading` in `FactionFriend.lua`);
+- the bar's tooltip, and the menu's, end with a remark about that faction (`REMARKS`; other factions get a default line).
+  The Nightclaw Druids' is "They'll be all ears."
+
+**When to expect it.** Sil was at 2,500/12,000 Honored with the Nightclaw Druids that day, with 4 ears: 240 ears to go,
+fewer with quest reputation or by handing ears in on the way. Another faction can set it off sooner. Sil knows only that
+it takes enough items, that they should hover over the bar, and that more than one faction has something to say.
+
+**What Sil may come back with.** "The bar is gold", "it's glowing", "all ears", or just "I found it!". Then:
+
+- enjoy it with them, and ask whether it stays;
+- if it stays, add it to the readme, move it to "Checked in game" and drop the secrecy notes here, in the code comment and
+  in the session memory;
+- if it goes, remove `REMARKS`, `styleShading`'s gold branch, the pulse in `addHighlight`, and their test lines.
+
+**If it looks broken.** Only the test has seen it, never the game. If Sil has enough items and the bar stays grey or shows
+no pulse, check the atlas name and the animation in `styleShading` and `addHighlight` first. Ask what they see without
+giving it away.

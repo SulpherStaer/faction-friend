@@ -101,6 +101,17 @@ local function addTurninLines(tooltip, turnin, turninCount)
     end
 end
 
+-- shown once the turn-ins are enough for the next standing
+local REMARKS = {
+    [2758] = "They'll be all ears.", -- Nightclaw Druids
+    [576] = "They'll be tickled.", -- Timbermaw Hold
+    [529] = "You've earned their respect, and a bath.", -- Argent Dawn
+    [59] = "Rock solid.", -- Thorium Brotherhood
+    [349] = "Nobody will ask where you got these.", -- Ravenholdt
+    [92] = "The Magram will take this personally.", -- Gelkis Clan Centaur
+    [93] = "The Gelkis will take this personally.", -- Magram Clan Centaur
+}
+
 function addon.addFactionToTooltip(tooltip, faction)
     GameTooltip_SetTitle(tooltip, faction.name, HIGHLIGHT_FONT_COLOR)
     addStandingLine(tooltip, "Standing:", faction.currentStanding)
@@ -114,12 +125,30 @@ function addon.addFactionToTooltip(tooltip, faction)
     for _, entry in ipairs(possible) do
         addTurninLines(tooltip, entry.turnin, entry.count)
     end
-    addStandingLine(tooltip, "After turn-ins:", faction.currentStanding + potential)
+    local standingAfter = faction.currentStanding + potential
+    addStandingLine(tooltip, "After turn-ins:", standingAfter)
+    if standingAfter >= STANDING_FLOORS[faction.reaction + 1] then -- never past Exalted: nothing counts there
+        GameTooltip_AddNormalLine(tooltip, REMARKS[faction.factionID] or "Someone is about to like you a lot more.")
+    end
 end
 
 ------------------------------------------------------
 -- Reputation bar
 ------------------------------------------------------
+
+-- Grey while the turn-ins fall short of the next standing, pulsing gold once they are enough.
+-- The gold, the pulse and REMARKS are a surprise Sil hasn't found yet: read the end of HANDOFF.md first.
+local function styleShading(barFrame, isEnough)
+    local shading = barFrame.turninShading
+    if isEnough then
+        shading:SetStatusBarTexture("UI-HUD-ExperienceBar-Fill-Reputation-Faction-Yellow")
+        shading:SetStatusBarColor(1, 1, 1, 1)
+    else
+        shading:SetStatusBarTexture(barFrame.StatusBar:GetStatusBarTexture():GetAtlas())
+        shading:SetStatusBarColor(0.5, 0.5, 0.5, 1)
+    end
+    barFrame.turninPulse:SetPlaying(isEnough)
+end
 
 local function updateHighlight(barFrame)
     local faction = C_Reputation.GetWatchedFactionData()
@@ -139,8 +168,7 @@ local function updateHighlight(barFrame)
 
     -- the bar's own GetValue() is still animating after a gain; value and max are where it will end
     local total = barFrame.value + potential
-    shading:SetStatusBarTexture(barFrame.StatusBar:GetStatusBarTexture():GetAtlas())
-    shading:SetStatusBarColor(0.5, 0.5, 0.5, 1)
+    styleShading(barFrame, total >= barFrame.max)
     shading:SetMinMaxValues(0, barFrame.max)
     shading:SetValue(total)
 
@@ -200,6 +228,15 @@ local function addHighlight(barFrame)
     shading:SetFrameLevel(0) -- under the bar's own fill
     shading:EnableMouse(false)
     barFrame.turninShading = shading
+
+    local pulse = shading:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local fade = pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.35)
+    fade:SetDuration(1.2)
+    fade:SetSmoothing("IN_OUT")
+    barFrame.turninPulse = pulse
 
     -- the experience bar's rested marker; on the overlay so it draws above the border
     local marker = CreateFrame("Button", nil, barFrame.OverlayFrame)
