@@ -286,12 +286,20 @@ expectPotential(59, 6, { [18945] = 8 }, 0)
 -- the three Cenarion badges only count as a set
 expectPotential(609, 4, { [20800] = 3, [20801] = 2 }, 0)
 expectPotential(609, 4, { [20800] = 3, [20801] = 2, [20802] = 1 }, 200)
+-- totems count for either clan from Friendly on, motes until Honored, and signets only in full tens
+expectPotential(92, 4, { [254432] = 10 }, 0)
+expectPotential(92, 5, { [254432] = 10 }, 1500)
+expectPotential(93, 5, { [254432] = 10 }, 1500)
+expectPotential(2740, 5, { [274964] = 500 }, 6000)
+expectPotential(2740, 6, { [274964] = 500 }, 0)
+expectPotential(72, 5, { [21436] = 19 }, 75)
+expectPotential(589, 4, { [12622] = 10, [12623] = 5 }, 50)
 -- no more than it takes to reach the next limit: 6,000 to Honored, 39,000 to Exalted, nothing at Exalted
 expectPotential(59, 5, { [18945] = 4000 }, 6000)
 expectPotential(NIGHTCLAW, 5, { [EAR] = 5000 }, 39000)
 expectPotential(NIGHTCLAW, 8, { [EAR] = 50 }, 0)
 -- a faction without turn-ins, and the other side's
-expectPotential(72, 4, { [EAR] = 50 }, 0)
+expectPotential(1, 4, { [EAR] = 50 }, 0)
 expectPotential(729, 4, { [17642] = 5 }, 0)
 
 local function testTurninData()

@@ -39,10 +39,16 @@ The old amounts were retail's, up to 40 times too high. Checked 2026-12-23:
 - Argent Dawn Valor Token: 25, from icy-veins.com's Forever guide (seen through a search summary only).
 - Encrypted Twilight Text: left out. Two Forever guides say a hotfix disabled the turn-in, and RankedBoost omits it.
 - Alterac Valley: upstream's amounts. The items exist on Forever, but no source lists those turn-ins.
+- Added after commit `7a6a2c7`: Mote of Unstable Magic, Carved Centaur Totem, Heavy Junkbox, Syndicate Emblem,
+  Commendation Signets, Shardtooth and Chillwind Meat. Amounts and standings from RankedBoost, items from Wowhead,
+  faction IDs from warcraft.wiki.gg/wiki/FactionID.
+- Blackmaw Pouch: 100 for 5 (the first turn-in gives 150), from search summaries of Blackmaw Hold guides. They name no
+  minimum standing, so the addon has none.
 
 ## Known gaps
 
-Forever turn-ins the addon never had, all listed by RankedBoost or method.gg. Each needs its item ID confirmed first:
-Severed Legashi Horn and Blackmaw Pouch (Timbermaw Hold), Deadwood Tribal Beads (Barkskin Burrow), Mote of Unstable
-Magic (Kirin Tor, Earthen Ring), Carved Centaur Totem (Gelkis, Magram), Heavy Junkbox and Syndicate Emblem (Ravenholdt),
-Commendation Signets and Runecloth (the capital cities), Shardtooth and Chillwind Meat (Wintersaber Trainers).
+- Severed Legashi Horn (Timbermaw Hold) and Deadwood Tribal Beads (Barkskin Burrow, faction 2747, 150 for 8): no source
+  we can read gives their item IDs. An item link or tooltip in game would. Guides disagree on whether the beads turn-in
+  repeats.
+- Cloth donations are left out on purpose: the addon would mark every stack of cloth, for every city.
+- Small one-item city turn-ins (eggs, Morrowgrain, Pristine Yeti Hide and the like) are left out; nobody asked for them.

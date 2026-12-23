@@ -11,11 +11,18 @@ By Gazmik Fizzwidget (http://github.com/fizzwidget/factionfriend). This version 
   icon marks factions you have turn-ins for. Collapse headers in the pane to shorten the menu.
 
 It covers repeatable item turn-ins for the Nightclaw Druids, Timbermaw Hold, Argent Dawn, Thorium Brotherhood,
-Cenarion Circle, Brood of Nozdormu, Zandalar Tribe, and the Alterac Valley factions. To add one, edit `Turnins.lua`.
+Cenarion Circle, Brood of Nozdormu, Zandalar Tribe, Gelkis and Magram centaur, Ravenholdt, Kirin Tor, Earthen Ring,
+Wintersaber Trainers, the Alterac Valley factions, and the capital cities (Commendation Signets, not cloth). To add one,
+edit `Turnins.lua`.
 
 The amount is an estimate: the addon can't tell whether you have unlocked a turn-in yet.
 
 ## Version history
+
+### v. 14.1.0
+
+- Added turn-ins for the Kirin Tor, Earthen Ring, Gelkis, Magram, Ravenholdt, Wintersaber Trainers and capital cities,
+  and Blackmaw Pouches for Timbermaw Hold
 
 ### v. 14.0.0 - WoW Forever
 

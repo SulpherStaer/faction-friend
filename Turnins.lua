@@ -17,6 +17,7 @@ addon.turnins = {
         [576] = {
             { reputation = 50, items = { [21377] = 5 } }, -- Deadwood Headdress Feather
             { reputation = 50, items = { [21383] = 5 } }, -- Winterfall Spirit Beads
+            { reputation = 100, items = { [273050] = 5 } }, -- Blackmaw Pouch
             { reputation = 150, minimumReaction = 4, items = { [20741] = 1 } }, -- Deadwood Ritual Totem
             { reputation = 150, minimumReaction = 4, items = { [20742] = 1 } }, -- Winterfall Ritual Totem
         },
@@ -55,11 +56,47 @@ addon.turnins = {
         [270] = {
             { reputation = 50, minimumReaction = 7, items = { [19858] = 1 } }, -- Zandalar Honor Token
         },
+        -- Gelkis Clan Centaur; each turn-in costs reputation with the Magram
+        [92] = {
+            { reputation = 750, minimumReaction = 5, items = { [254432] = 5 } }, -- Carved Centaur Totem
+        },
+        -- Magram Clan Centaur; each turn-in costs reputation with the Gelkis
+        [93] = {
+            { reputation = 750, minimumReaction = 5, items = { [254432] = 5 } }, -- Carved Centaur Totem
+        },
+        -- Ravenholdt
+        [349] = {
+            { reputation = 50, minimumReaction = 4, items = { [16885] = 5 } }, -- Heavy Junkbox
+            { reputation = 100, minimumReaction = 4, maximumReaction = 4, items = { [17124] = 1 } }, -- Syndicate Emblem
+        },
     },
+    -- Commendation Signets: single ones also give 5 each; we count only full tens, which give 75.
     -- The Alterac Valley amounts are upstream's; no Forever source lists these turn-ins.
     Alliance = {
+        -- Kirin Tor
+        [2740] = {
+            { reputation = 150, maximumReaction = 5, items = { [274964] = 5 } }, -- Mote of Unstable Magic
+        },
+        -- Wintersaber Trainers
+        [589] = {
+            -- Shardtooth Meat and Chillwind Meat
+            { reputation = 50, minimumReaction = 4, items = { [12622] = 5, [12623] = 5 } },
+        },
+        -- Stormwind
+        [72] = {
+            { reputation = 75, items = { [21436] = 10 } }, -- Alliance Commendation Signet
+        },
+        -- Darnassus
+        [69] = {
+            { reputation = 75, items = { [21436] = 10 } }, -- Alliance Commendation Signet
+        },
+        -- Gnomeregan Exiles
+        [54] = {
+            { reputation = 75, items = { [21436] = 10 } }, -- Alliance Commendation Signet
+        },
         -- Ironforge
         [47] = {
+            { reputation = 75, items = { [21436] = 10 } }, -- Alliance Commendation Signet
             { reputation = 10, items = { [17643] = 1 } }, -- Frostwolf Hide
             { reputation = 10, items = { [17423] = 1 } }, -- Storm Crystal
             { reputation = 10, items = { [17422] = 20 } }, -- Armor Scraps
@@ -78,8 +115,25 @@ addon.turnins = {
         },
     },
     Horde = {
+        -- Earthen Ring
+        [2787] = {
+            { reputation = 150, maximumReaction = 5, items = { [274964] = 5 } }, -- Mote of Unstable Magic
+        },
+        -- Darkspear Trolls
+        [530] = {
+            { reputation = 75, items = { [21438] = 10 } }, -- Horde Commendation Signet
+        },
+        -- Thunder Bluff
+        [81] = {
+            { reputation = 75, items = { [21438] = 10 } }, -- Horde Commendation Signet
+        },
+        -- Undercity
+        [68] = {
+            { reputation = 75, items = { [21438] = 10 } }, -- Horde Commendation Signet
+        },
         -- Orgrimmar
         [76] = {
+            { reputation = 75, items = { [21438] = 10 } }, -- Horde Commendation Signet
             { reputation = 10, items = { [17642] = 1 } }, -- Alterac Ram Hide
             { reputation = 10, items = { [17306] = 1 } }, -- Stormpike Soldier's Blood
             { reputation = 10, items = { [17422] = 20 } }, -- Armor Scraps
