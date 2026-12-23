@@ -638,14 +638,16 @@ function T:TooltipAddItemInfo(tooltip, itemID)
 	for factionID in pairs(itemInfo) do
 				
 		local factionData = C_Reputation.GetFactionDataByID(factionID)
-		local standingText, color = T:StandingText(factionID, false, factionData)
-		
-		if firstLine then
-			GameTooltip_AddBlankLineToTooltip(GameTooltip)
-			GameTooltip_AddNormalLine(tooltip, L.TurninForFaction)
-			firstLine = false
+		if factionData then -- nil for a faction this client lacks
+			local standingText, color = T:StandingText(factionID, false, factionData)
+
+			if firstLine then
+				GameTooltip_AddBlankLineToTooltip(tooltip)
+				GameTooltip_AddNormalLine(tooltip, L.TurninForFaction)
+				firstLine = false
+			end
+			GameTooltip_AddColoredDoubleLine(tooltip, factionData.name, standingText, HIGHLIGHT_FONT_COLOR, color)
 		end
-		GameTooltip_AddColoredDoubleLine(tooltip, factionData.name, standingText, HIGHLIGHT_FONT_COLOR, color)
 	end
 
 end
@@ -666,7 +668,7 @@ function T.UpdateItemButton(frame, itemInfo)
 	else
 		frame.IconQuestTexture:SetDesaturated(false)		
 		frame.IconQuestTexture:SetVertexColor(1,1,1,1) -- BUG this doesn't execute for some slots
-		frame.IconQuestTexture:Hide()
+		-- the base UI already showed or hid it; hiding it here would drop quest items' borders
 	end	
 end
 

@@ -1,5 +1,5 @@
-## Interface: 120005
-## Version: 12.0.1
+## Interface: 16001
+## Version: 13.0.0
 ## Author: Gazmik Fizzwidget
 ## X-Website: http://fizzwidget.com/factionfriend
 ## X-Appcast: http://fizzwidget.com/notes/factionfriend/feed
@@ -14,15 +14,7 @@
 # factions/turnins DB
 DB/00_base.lua
 DB/01_vanilla.lua
-DB/02_bc.lua
-DB/03_wrath.lua
-DB/04_cata.lua
-DB/05_mists.lua
-DB/06_warlords.lua
-DB/07_legion.lua
-DB/08_bfa.lua
-DB/10_dragonflight.lua
-DB/11_tww.lua
+DB/12_forever.lua
 
 # core
 Localization.lua

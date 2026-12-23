@@ -138,6 +138,7 @@ function T:ItemCount(itemID)
         local currencyID = strmatch(itemID, "currency:(%d+)")
         currencyID = tonumber(currencyID)
         local currencyInfo = C_CurrencyInfo.GetCurrencyInfo(currencyID)
+        if not currencyInfo then return 0, 0, 0, 0 end -- retail-only currency
         local count = currencyInfo.quantity
         local warbandCount = 0
         if currencyInfo.isAccountTransferable then
@@ -476,15 +477,12 @@ function PG:CountCreatedItems(questCreates, numTurnins)
     local createdItemLink
     for createdID, qtyCreated in pairs(questCreates) do
         if not createdItemLink then
-            createdItemLink = T:ItemLink(createdID)
+            -- no link if not cached yet, or if the item is retail-only
+            createdItemLink = T:ItemLink(createdID) or L.UnknownItem:format(createdID)
             -- hack: grab first one 'cause it's always the only one in our dataset
         end
         self.itemsCreated[createdID] = (self.itemsCreated[createdID] or 0) + (qtyCreated * numTurnins)
         -- print("created", (qtyCreated * numTurnins), "x", createdItemLink, "from", numTurnins, "turnins, total", self.itemsCreated[createdID])
-    end
-    if not createdItemLink then
-        -- have something other than nil if we fail to load link
-        createdItemLink = L.UnknownItem:format(createdID)
     end
     return createdItemLink
 end

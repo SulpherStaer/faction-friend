@@ -44,6 +44,15 @@ It's amazing the lengths some will go to to win friends. Gaining the trust of fu
 
 ## Version History
 
+### v. 13.0.0 - WoW Forever
+
+- Runs on WoW Forever (interface 16001) instead of retail
+- Added Nightclaw Druids: More Al'Aketh Ears (5 Al'Aketh Cultist's Ears for 200 reputation)
+- Loads only the Classic and Forever turnins; the later expansions' files are still in the DB folder
+- In the Reputation pane, mousing over a faction shows the tooltip when you have something to turn in for it
+- Fixed errors for turnins whose items, currencies or factions the client doesn't have
+- Fixed quest items losing their border in bags, bank and loot
+
 ### v. 12.0.1 - 2026/04/26
 
 - TOC bump for WoW v12.0.5

@@ -107,7 +107,7 @@ end
 ------------------------------------------------------
 
 function T.ReputationEntrySetupPotentialIcon(frame, elementData)
-    icon = frame.Content.PotentialIcon
+    local icon = frame.Content.PotentialIcon
     if not T.Settings.HighlightFactions then
         if icon then
             icon:Hide()
@@ -133,9 +133,11 @@ end
 
 hooksecurefunc(ReputationEntryMixin, "Initialize", T.ReputationEntrySetupPotentialIcon)
 
-function T.ReputationEntryShowStandardTooltip(entry)
-    T:TooltipAddFactionReport(GameTooltip, entry.elementData.factionID)
-    GameTooltip:Show()
+-- Forever's reputation entries have no tooltip of their own, so show ours
+function T.ReputationEntryOnEnter(entry)
+    if T:FactionPotential(entry.factionID, false, entry.elementData) > 0 then
+        T:ShowFactionToolip(entry.factionID, entry, true)
+    end
 end
 
 function T.ReputationEntryShowFriendshipTooltip(frame, factionID)
@@ -143,29 +145,11 @@ function T.ReputationEntryShowFriendshipTooltip(frame, factionID)
     GameTooltip:Show()
 end
 
-function T.ReputationEntryShowParagonTooltip(entry)
-    -- hide the "rewards" label 
-    local lastFontString = _G["EmbeddedItemTooltipTextLeft"..EmbeddedItemTooltip:NumLines()]
-    if lastFontString:GetText() == REWARDS then
-        lastFontString:SetText("")
-    end
-    
-    T:TooltipAddFactionReport(EmbeddedItemTooltip, entry.elementData.factionID, entry.elementData, nil, true)
-    
-    -- put the "rewards" label below our added text
-    GameTooltip_AddBlankLineToTooltip(EmbeddedItemTooltip)
-    GameTooltip_AddNormalLine(EmbeddedItemTooltip, REWARDS)
-
-    EmbeddedItemTooltip:Show()
-end
-
-hooksecurefunc(ReputationEntryMixin, "ShowMajorFactionRenownTooltip", T.ReputationEntryShowStandardTooltip)
-hooksecurefunc(ReputationEntryMixin, "ShowParagonRewardsTooltip", T.ReputationEntryShowParagonTooltip)
 hooksecurefunc(ReputationEntryMixin, "ShowFriendshipReputationTooltip", T.ReputationEntryShowFriendshipTooltip)
-hooksecurefunc(ReputationEntryMixin, "ShowStandardTooltip", T.ReputationEntryShowStandardTooltip)
-hooksecurefunc(ReputationSubHeaderMixin, "ShowStandardTooltip", T.ReputationEntryShowStandardTooltip)
-hooksecurefunc(ReputationSubHeaderMixin, "ShowMajorFactionRenownTooltip", T.ReputationEntryShowStandardTooltip)
-hooksecurefunc(ReputationSubHeaderMixin, "ShowParagonRewardsTooltip", T.ReputationEntryShowParagonTooltip)
+for _, mixin in pairs({ReputationEntryMixin, ReputationSubHeaderMixin}) do
+    hooksecurefunc(mixin, "OnEnter", T.ReputationEntryOnEnter)
+    hooksecurefunc(mixin, "OnLeave", GameTooltip_Hide)
+end
 
 ------------------------------------------------------
 -- Expand / Collapse All buttons
@@ -389,7 +373,8 @@ function T:SetupReputationPane()
     local shouldExpand = true
     T.ExpandAllButton = CreateFrame("Button", nil, ReputationFrame, "FFF_ExpandCollapseButtonTemplate")
     T.ExpandAllButton:Setup(shouldExpand)
-    T.ExpandAllButton:SetPoint("RIGHT", ReputationFrame.filterDropdown, "LEFT", -2, 0)
+    -- Forever hides the filter dropdown, so take its place
+    T.ExpandAllButton:SetPoint("RIGHT", ReputationFrame.filterDropdown, "RIGHT")
     
     shouldExpand = false
     T.CollapseAllButton = CreateFrame("Button", nil, ReputationFrame, "FFF_ExpandCollapseButtonTemplate")
