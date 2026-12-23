@@ -60,6 +60,18 @@ end
 local GAIN_PATTERN = toPattern(FACTION_STANDING_INCREASED)
 local LOSS_PATTERN = toPattern(FACTION_STANDING_DECREASED)
 
+-- the faction's name and what it gained: 0 for a loss, nothing for any other message
+local function parseChange(message)
+    local name, gain = message:match(GAIN_PATTERN)
+    if name then
+        return name, tonumber((gain:gsub(",", "")))
+    end
+    name = message:match(LOSS_PATTERN)
+    if name then
+        return name, 0
+    end
+end
+
 local pendingChanges = {}
 
 -- One kill or quest can raise several factions; track the active one that gained the most.
@@ -84,14 +96,26 @@ end
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("CHAT_MSG_COMBAT_FACTION_CHANGE")
 eventFrame:SetScript("OnEvent", function(_, _, message)
-    local name, gain = message:match(GAIN_PATTERN)
-    name = name or message:match(LOSS_PATTERN)
+    local name, gain = parseChange(message)
     if not name then
         return
     end
-    pendingChanges[#pendingChanges + 1] = { name = name, gain = tonumber(((gain or "0"):gsub(",", ""))) }
+    pendingChanges[#pendingChanges + 1] = { name = name, gain = gain }
     if #pendingChanges == 1 then
         -- also gives a newly met faction time to appear in the list
         C_Timer.After(0.5, handlePendingChanges)
     end
+end)
+
+-- Extends the game's own message, so the text keeps the Reputation colour and chat window.
+ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_COMBAT_FACTION_CHANGE", function(_, _, message, ...)
+    local name, gain = parseChange(message)
+    local faction = name and gain > 0 and findFaction(name)
+    if not faction or faction.reaction == MAX_REPUTATION_REACTION then
+        return false
+    end
+    local times = math.ceil((faction.nextReactionThreshold - faction.currentStanding) / gain)
+    local unit = times == 1 and "time" or "times"
+    local standing = addon.getStandingLabel(faction.reaction + 1)
+    return false, ("%s (%d more %s to %s.)"):format(message, times, unit, standing), ...
 end)

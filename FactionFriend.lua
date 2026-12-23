@@ -2,7 +2,7 @@
 local _, addon = ...
 
 local turninsByFaction = {}
-local isTurninItem = {}
+local usesByItem = {} -- item ID = list of { factionID, turnin }
 
 local function loadTurnins()
     for _, side in ipairs({ "Neutral", (UnitFactionGroup("player")) }) do
@@ -10,7 +10,8 @@ local function loadTurnins()
             turninsByFaction[factionID] = turnins
             for _, turnin in ipairs(turnins) do
                 for itemID in pairs(turnin.items) do
-                    isTurninItem[itemID] = true
+                    usesByItem[itemID] = usesByItem[itemID] or {}
+                    table.insert(usesByItem[itemID], { factionID = factionID, turnin = turnin })
                 end
             end
         end
@@ -131,6 +132,36 @@ function addon.addFactionToTooltip(tooltip, faction)
         GameTooltip_AddNormalLine(tooltip, REMARKS[faction.factionID] or "Someone is about to like you a lot more.")
     end
 end
+
+------------------------------------------------------
+-- Item tooltip
+------------------------------------------------------
+
+local function addUseLines(tooltip, itemID, use)
+    local faction = C_Reputation.GetFactionDataByID(use.factionID)
+    if faction then
+        local standing, color = addon.getStandingLabel(faction.reaction)
+        GameTooltip_AddColoredDoubleLine(tooltip, faction.name, standing, HIGHLIGHT_FONT_COLOR, color)
+    end -- without data from the game, the giver still tells where to go
+    local turnin = use.turnin
+    local text = "Right-click to use it"
+    if turnin.giver then
+        text = ("Bring %d to %s"):format(turnin.items[itemID], turnin.giver)
+    end
+    GameTooltip_AddColoredLine(tooltip, ("%s (+%d)"):format(text, turnin.reputation), GRAY_FONT_COLOR)
+end
+
+TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
+    local uses = data.id and usesByItem[data.id]
+    if not uses then
+        return
+    end
+    GameTooltip_AddBlankLineToTooltip(tooltip)
+    GameTooltip_AddNormalLine(tooltip, "Gives reputation with:")
+    for _, use in ipairs(uses) do
+        addUseLines(tooltip, data.id, use)
+    end
+end)
 
 ------------------------------------------------------
 -- Reputation bar
@@ -282,7 +313,7 @@ end
 
 local function markTurninItem(texture, itemID, questID)
     -- items that start a quest keep the game's own mark
-    local isMarked = not questID and itemID ~= nil and isTurninItem[itemID] == true
+    local isMarked = not questID and itemID ~= nil and usesByItem[itemID] ~= nil
 
     -- the game has just shown or hidden this texture itself, but buttons are reused, so always reset the tint
     texture:SetDesaturated(isMarked)

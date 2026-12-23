@@ -6,6 +6,11 @@ By Gazmik Fizzwidget (http://github.com/fizzwidget/factionfriend). This version 
   own, including those in the bank. Hover over the bar to see which items, and the standing you would reach. Once you
   have enough for the next standing, the shading pulses gold and the tooltip has something to say about it.
 - **Item marks.** Items you can hand in for reputation get a blue exclamation mark in bags, bank and loot windows.
+- **Item tooltips.** They say which factions want the item, your standing with them, who to bring it to and where, and
+  how much one turn-in gives.
+- **Chat.** Reputation messages end with how many more such gains reach the next standing: "(105 more times to Exalted.)"
+- **Reputation pane.** An icon marks the factions you have turn-ins for; hover over one for the same breakdown as on the
+  bar. The button at the top right moves Exalted factions to Inactive. It leaves out those under a collapsed header.
 - **Automatic tracking.** The bar switches to the faction you gain reputation with; if several gain at once, to the
   one that gained most. Factions you moved to Inactive never switch the bar.
 - **Right-click menu.** Right-click the bar to pick a faction from the recent ones or the Reputation pane's list. An
@@ -19,6 +24,12 @@ edit `Turnins.lua`.
 The amount is an estimate: the addon can't tell whether you have unlocked a turn-in yet.
 
 ## Version history
+
+### v. 14.3.0
+
+- Item tooltips show the faction and your standing again, and now also who takes the item, where, and for how much
+- Back again: the "more times" note in reputation messages, and in the Reputation pane the turn-in icon, its breakdown
+  and the clean-up button
 
 ### v. 14.2.1
 

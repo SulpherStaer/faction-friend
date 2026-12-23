@@ -7,12 +7,16 @@ Branch `forever-port` of github.com/SulpherStaer/faction-friend. The game loads 
 
 Sil first asked for only the bar highlight and the bag marks, then missed four more things and got them back:
 automatic tracking, the right-click menu, the item breakdown on the bar, and the marks in bank and loot windows.
-Still left out: chat message changes, settings, item tooltips, and the Reputation pane's search, buttons and icons. The full
-old addon is commit `3d7a531`; look there first if Sil misses something else.
+Later Sil missed the item tooltips too; they are back, with the giver and place added (upstream showed only faction and
+standing), and so are the "more times" chat note, and the Reputation pane's icon, breakdown and clean-up button. Sil
+doesn't miss the settings and translations. Also left out: faction links in chat, automatic clean-up, and the pane's
+search and expand/collapse buttons. The full old addon is commit `3d7a531`; look there first if Sil misses something else.
 
 - `Turnins.lua`: the data.
-- `TrackedFaction.lua`: automatic tracking and the recent factions (saved per character).
+- `TrackedFaction.lua`: automatic tracking, the recent factions (saved per character) and the "more times" chat note.
+  The client updates the standing before it prints the message, so the note counts from the new standing.
 - `FactionMenu.lua`: the right-click menu.
+- `ReputationPane.lua`: the icon, tooltip and clean-up button in the Reputation pane.
 - `FactionFriend.lua`: what the turn-ins are worth, the tooltip, the bar, and the item marks.
 
 It is our own code now, on the full Lua standard. It handles only the standard Hated to Exalted standings: RankedBoost
@@ -28,6 +32,9 @@ Sil, 2026-12-23: handing in ears no longer makes the bar's end point jump, and t
 mentioned separately: the bank and loot marks, and switching when several factions gain at once. Later that day Sil saw
 the gold pulse and the Nightclaw Druids' remark, but found the gold too brown. It is now its own layer in front of the
 bar's dark background, and brightens instead of fading: "MUUCH more gold".
+
+Sil, 2026-12-23, version 14.3.0: the item tooltips and the Reputation pane's icon, breakdown and clean-up button look
+good. The chat note was right: at 5,100/21,000 Revered it said 80 more turn-ins.
 
 Known limit: a gain with a faction under a collapsed header may not switch the bar, because the game may leave it out
 of the faction list (upstream had the same limit).
@@ -50,6 +57,10 @@ The old amounts were retail's, up to 40 times too high. Checked 2026-12-23:
   faction IDs from warcraft.wiki.gg/wiki/FactionID.
 - Blackmaw Pouch: 100 for 5 (the first turn-in gives 150), from search summaries of Blackmaw Hold guides. They name no
   minimum standing, so the addon has none.
+
+- Givers and places: RankedBoost, checked against the Spoken Quests addon's `Data/Compendium.lua` (quest enders). Ekkal
+  comes from Blackmaw Hold guides only, and the dungeon Lokhtos stands in from Classic.
+- The Compendium files both Ravenholdt turn-ins as rogue quests. The bar still counts them for everyone.
 
 ## Known gaps
 

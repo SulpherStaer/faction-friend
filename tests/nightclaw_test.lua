@@ -158,7 +158,17 @@ GameTooltip_SetTitle = function(tooltip, title)
     addTooltipLine(tooltip, title)
 end
 GameTooltip_AddNormalLine, GameTooltip_AddColoredDoubleLine = addTooltipLine, addTooltipLine
+GameTooltip_AddColoredLine = function(tooltip, text)
+    addTooltipLine(tooltip, text)
+end
 GameTooltip_AddBlankLineToTooltip = function() end
+Enum = { TooltipDataType = { Item = 0 } }
+local showItemTooltip
+TooltipDataProcessor = {
+    AddTooltipPostCall = function(_, callback)
+        showItemTooltip = callback
+    end,
+}
 GetText = function(label)
     return label
 end
@@ -213,6 +223,16 @@ ContainerFrameItemButtonMixin = {
 
 -- BankFrameTemplates.lua's Refresh and LootFrame.lua's Init, as far as the addon can tell
 BankPanelItemButtonMixin = { Refresh = function() end }
+-- ReputationFrame.lua
+ReputationEntryMixin = { Initialize = function() end, OnEnter = function() end, OnLeave = function() end }
+ReputationSubHeaderMixin = { OnEnter = function() end, OnLeave = function() end }
+ReputationFrame = newFrame()
+local extendMessage
+ChatFrameUtil = {
+    AddMessageEventFilter = function(_, callback)
+        extendMessage = callback
+    end,
+}
 LootFrameElementMixin = { Init = function() end }
 
 local addon = {}
@@ -393,6 +413,27 @@ local function testBankAndLoot()
 end
 testBankAndLoot()
 
+local function testItemTooltip()
+    local function expectTooltip(itemID, expected)
+        tooltipLines = {}
+        showItemTooltip(GameTooltip, { id = itemID })
+        local text = table.concat(tooltipLines, "\n")
+        assert(text == expected, text)
+    end
+    local title = "Gives reputation with:\n"
+    expectTooltip(
+        EAR,
+        title .. "Nightclaw Druids | FACTION_STANDING_LABEL5\nBring 5 to Vayn Moongaze, Zephras Isle (+200)"
+    )
+    -- used, not handed in
+    expectTooltip(12844, title .. "Argent Dawn | FACTION_STANDING_LABEL4\nRight-click to use it (+25)")
+    -- the game may not know a faction; the giver still shows
+    expectTooltip(19858, title .. "Bring 1 to Rin'wosho the Trader, Stranglethorn Vale (+50)")
+    expectTooltip(1, "")
+    expectTooltip(nil, "")
+end
+testItemTooltip()
+
 local function testBreakdown()
     -- 12 ears, 7 of them in the bank
     C_Item.GetItemCount = function(_, includeBank)
@@ -464,6 +505,82 @@ local function testTracking()
     assert(recents() == "1003 1004 1005 1006 1007 1008 1009 1010")
 end
 testTracking()
+
+local function testMessage()
+    local function expectMessage(message, addition)
+        local isHidden, extended, sender = extendMessage(nil, "event", message, "sender")
+        assert(isHidden == false and extended == (addition and message .. addition), extended)
+        assert(not addition or sender == "sender", "lost the message's other arguments")
+    end
+    factions[2].nextReactionThreshold = 9000 -- 3,900 to go
+    expectMessage(chat.increased:format("Nightclaw Druids", 200), " (20 more times to FACTION_STANDING_LABEL6.)")
+    expectMessage(chat.increased:format("Nightclaw Druids", 3900), " (1 more time to FACTION_STANDING_LABEL6.)")
+    expectMessage(chat.decreased:format("Nightclaw Druids", 200))
+    expectMessage(chat.increased:format("Newfolk", 200))
+    expectMessage("You feel popular.")
+    factions[2].reaction = 8
+    expectMessage(chat.increased:format("Nightclaw Druids", 200))
+    factions[2].reaction = 5
+end
+testMessage()
+
+local function testReputationPane()
+    C_Item.GetItemCount = function(itemID)
+        return itemID == EAR and 5 or 0
+    end
+    local entry = newFrame()
+    entry.Content = newFrame()
+    entry.elementData = factions[2]
+    ReputationEntryMixin.Initialize(entry, factions[2])
+    assert(entry.turninIcon.shown == true)
+    ReputationEntryMixin.OnEnter(entry)
+    assert(GameTooltip.shown and tooltipLines[1] == "Nightclaw Druids")
+    ReputationEntryMixin.OnLeave(entry)
+    assert(not GameTooltip.shown)
+    -- rows are reused
+    entry.elementData = factions[4]
+    ReputationEntryMixin.Initialize(entry, factions[4])
+    ReputationSubHeaderMixin.OnEnter(entry)
+    assert(entry.turninIcon.shown == false and not GameTooltip.shown)
+
+    local cleanUpButton
+    for _, frame in ipairs(frames) do
+        cleanUpButton = frame.parent == ReputationFrame and frame or cleanUpButton
+    end
+    -- the client moves an inactive faction to the end of the list
+    C_Reputation.SetFactionActive = function(index)
+        local faction = table.remove(factions, index)
+        faction.isInactive = true
+        factions[#factions + 1] = faction
+    end
+    local selected
+    C_Reputation.GetSelectedFaction = function()
+        return 4
+    end
+    ReputationFrame.ReselectFactionByID = function(_, factionID)
+        selected = factionID
+    end
+    local before = factions
+    factions = {
+        { factionID = 1, name = "Hub", isHeader = true, reaction = 4 },
+        { factionID = 2, name = "One", reaction = 8, canSetInactive = true },
+        { factionID = 3, name = "Two", reaction = 8, canSetInactive = true },
+        { factionID = 4, name = "Three", reaction = 7, canSetInactive = true },
+        { factionID = 5, name = "Four", reaction = 8, canSetInactive = false },
+        { factionID = 6, name = "Five", reaction = 8, canSetInactive = true, isInactive = true },
+    }
+    cleanUpButton.scripts.OnEnter(cleanUpButton)
+    assert(table.concat(tooltipLines, "|") == "Clean up Exalted factions|Click to move to Inactive:|One|Two")
+    cleanUpButton.scripts.OnClick(cleanUpButton)
+    local names = {}
+    for index, faction in ipairs(factions) do
+        names[index] = faction.name
+    end
+    assert(table.concat(names, " ") == "Hub Three Four Five Two One" and selected == 4, table.concat(names, " "))
+    assert(tooltipLines[2]:find("^Nothing to clean up"))
+    factions = before
+end
+testReputationPane()
 
 -- Records a menu as one line of text per entry, submenus included.
 local function newMenu(entries, radios)

@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Version: 14.2.1
+## Version: 14.3.0
 ## Author: Gazmik Fizzwidget
 ## X-Website: http://fizzwidget.com/factionfriend
 ## Title: Fizzwidget FactionFriend
@@ -12,3 +12,4 @@ Turnins.lua
 TrackedFaction.lua
 FactionMenu.lua
 FactionFriend.lua
+ReputationPane.lua
