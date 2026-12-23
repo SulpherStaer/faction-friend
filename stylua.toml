@@ -1,0 +1,16 @@
+# Lua formatting for our own addons: 4-space indent, double-quoted strings, 120 columns, Lua 5.1.
+column_width = 120
+indent_type = "Spaces"
+indent_width = 4
+syntax = "Lua51"
+
+# Force* removes the one per-string judgment call AutoPreferDouble still makes
+# (flipping to single quotes to dodge escaping) -- every string is double-quoted.
+quote_style = "ForceDouble"
+
+# These five already match StyLua's defaults -- pinned so behavior can't drift on upgrade.
+line_endings = "Unix"
+call_parentheses = "Always"
+collapse_simple_statement = "Never"
+block_newline_gaps = "Never"
+space_after_function_names = "Never"

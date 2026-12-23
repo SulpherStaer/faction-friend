@@ -1,206 +1,524 @@
 -- Run from the addon folder: lua5.1 tests/nightclaw_test.lua
--- Loads the addon's Lua files in toc order against stand-ins for the Forever client,
--- where retail-only items and currencies don't exist.
-local EAR, NIGHTCLAW, STORMWIND = 258771, 2758, 72
-local earCount = 0
-local lines = {}
-
--- Answers any method call or field with itself.
-local anything = setmetatable({}, { __call = function(self) return self end })
-getmetatable(anything).__index = function() return anything end
-
-local function addLine(_, left, right)
-    lines[#lines + 1] = type(right) == "string" and left .. " | " .. right or left
-end
-
+-- Loads the addon in toc order against stand-ins for the Forever client, then plays it as a player would see it.
+local EAR, NIGHTCLAW = 258771, 2758
+local owned = {}
 local factions = {
-    [NIGHTCLAW] = { factionID = NIGHTCLAW, name = "Nightclaw Druids", reaction = 5, currentStanding = 5100,
-        currentReactionThreshold = 3000, nextReactionThreshold = 9000 },
-    [STORMWIND] = { factionID = STORMWIND, name = "Stormwind", reaction = 4, currentStanding = 100,
-        currentReactionThreshold = 0, nextReactionThreshold = 3000 },
+    { factionID = 1, name = "Zephras Isle", isHeader = true },
+    { factionID = NIGHTCLAW, name = "Nightclaw Druids", reaction = 5, currentStanding = 5100 },
+    { factionID = 576, name = "Timbermaw Hold", reaction = 4, currentStanding = 100, isInactive = true },
+    { factionID = 529, name = "Argent Dawn", reaction = 4, currentStanding = 200 },
+}
+local watched = factions[2]
+local chat = { increased = "Reputation with %s increased by %d.", decreased = "Reputation with %s decreased by %d." }
+
+-- A frame that remembers what was last set on it; methods nobody checks do nothing.
+local function newFrame(_, _, parent)
+    local frame = { parent = parent, scripts = {} }
+    function frame:SetShown(isShown)
+        self.shown = isShown
+    end
+    function frame:Show()
+        self.shown = true
+    end
+    function frame:Hide()
+        self.shown = false
+    end
+    function frame:SetPoint(_, _, _, offset)
+        self.offset = offset
+    end
+    function frame:SetValue(value)
+        self.value = value
+    end
+    function frame:SetMinMaxValues(_, maximum)
+        self.maximum = maximum
+    end
+    function frame:SetText(text)
+        self.text = text
+    end
+    function frame:SetTexture(texture)
+        self.texture = texture
+    end
+    function frame:SetDesaturated(isDesaturated)
+        self.tinted = isDesaturated
+    end
+    function frame:SetScript(name, handler)
+        self.scripts[name] = handler
+    end
+    function frame:HookScript(name, handler)
+        self.scripts[name] = handler
+    end
+    return setmetatable(frame, {
+        __index = function(_, key)
+            if type(key) == "string" and key:find("^%u") then
+                return function() end
+            end
+        end,
+    })
+end
+
+local frames = {}
+CreateFrame = function(...)
+    local frame = newFrame(...)
+    frame.events = {}
+    function frame:RegisterEvent(event)
+        self.events[event] = true
+    end
+    frames[#frames + 1] = frame
+    return frame
+end
+-- as strict as the client's: the function must exist
+hooksecurefunc = function(target, name, hook)
+    local original = assert(target[name], "no function to hook: " .. name)
+    target[name] = function(...)
+        original(...)
+        hook(...)
+    end
+end
+C_Item = {
+    GetItemCount = function(itemID)
+        return owned[itemID] or 0
+    end,
+    GetItemInfo = function(itemID)
+        return "name", "[" .. itemID .. "]"
+    end,
+}
+C_Reputation = {
+    GetWatchedFactionData = function()
+        return watched
+    end,
+    GetNumFactions = function()
+        return #factions
+    end,
+    GetFactionDataByIndex = function(index)
+        return factions[index]
+    end,
+    GetFactionDataByID = function(factionID)
+        for _, faction in ipairs(factions) do
+            if faction.factionID == factionID then
+                return faction
+            end
+        end
+    end,
+    IsFactionActive = function(index)
+        return not factions[index].isInactive
+    end,
+    SetWatchedFactionByIndex = function() end,
+}
+C_Reputation.SetWatchedFactionByID = function(factionID)
+    watched = C_Reputation.GetFactionDataByID(factionID)
+end
+FACTION_STANDING_INCREASED, FACTION_STANDING_DECREASED = chat.increased, chat.decreased
+FACTION_INACTIVE = "Inactive"
+local runTimer
+local redrawTimer
+C_Timer = {
+    After = function(_, callback)
+        runTimer = callback
+    end,
+    NewTimer = function(_, callback)
+        local timer = { callback = callback }
+        function timer:Cancel()
+            self.callback = nil
+        end
+        redrawTimer = timer
+        return timer
+    end,
+}
+-- lets the wait after a reputation or bag change pass
+local function settle()
+    if redrawTimer and redrawTimer.callback then
+        redrawTimer.callback()
+    end
+    redrawTimer = nil
+end
+UnitFactionGroup = function()
+    return "Alliance", "Alliance"
+end
+GameTooltip = newFrame()
+GameTooltip_SetDefaultAnchor = function() end
+local tooltipLines = {}
+local function addTooltipLine(_, left, right)
+    tooltipLines[#tooltipLines + 1] = type(right) == "string" and left .. " | " .. right or left
+end
+GameTooltip_SetTitle = function(tooltip, title)
+    tooltipLines = {}
+    addTooltipLine(tooltip, title)
+end
+GameTooltip_AddNormalLine, GameTooltip_AddColoredDoubleLine = addTooltipLine, addTooltipLine
+GameTooltip_AddBlankLineToTooltip = function() end
+GetText = function(label)
+    return label
+end
+UnitSex = function() end
+FACTION_BAR_COLORS = setmetatable({}, {
+    __index = function()
+        return newFrame()
+    end,
+})
+GRAY_FONT_COLOR = newFrame()
+GRAY_FONT_COLOR.WrapTextInColorCode = function(_, text)
+    return text
+end
+strtrim = function(text)
+    return (text:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+InCombatLockdown = function() end
+MenuResponse = { CloseAll = "close" }
+MAX_REPUTATION_REACTION, EXHAUSTION_TICK_OFFSET_Y = 8, 0
+TEXTURE_ITEM_QUEST_BANG = "bang"
+BLUE_FONT_COLOR = {
+    GetRGBA = function()
+        return 0, 0, 1, 1
+    end,
 }
 
-local stubs = {
-    C_AddOns = { GetAddOnMetadata = function() return "test" end },
-    C_Item = {
-        GetItemCount = function(itemID) return itemID == EAR and earCount or 0 end,
-        GetItemInfo = function(itemID) if itemID == EAR then return "Ear", "[Ear]" end end,
-    },
-    C_CurrencyInfo = { GetCurrencyInfo = function() end, GetCurrencyLink = function() end },
-    C_GossipInfo = { GetFriendshipReputation = function() return { friendshipFactionID = 0 } end },
-    C_Reputation = {
-        GetFactionDataByID = function(factionID) return factions[factionID] end,
-        IsMajorFaction = function() return false end,
-        IsAccountWideReputation = function() return false end,
-        IsFactionParagonForCurrentPlayer = function() return false end,
-    },
-    CreateFrame = function() return anything end,
-    CreateFromMixins = function(mixin)
-        local copy = {}
-        for key, value in pairs(mixin) do copy[key] = value end
-        return copy
+local bar = newFrame()
+bar.OverlayFrame = newFrame()
+bar.StatusBar = {
+    GetStatusBarTexture = function()
+        return {
+            GetAtlas = function()
+                return "fill"
+            end,
+        }
     end,
-    wipe = function(list) for key in pairs(list) do list[key] = nil end end,
-    -- as strict as the client's: the function must exist
-    hooksecurefunc = function(target, name, hook)
-        if type(target) == "string" then target, name, hook = _G, target, name end
-        local original = assert(target[name], "no function to hook: " .. name)
-        target[name] = function(...) original(...) hook(...) end
-    end,
-    ReputationParagonFrame_SetupParagonTooltip = function() end,
-    -- the methods of Forever's Camelot/ReputationFrame.lua that the addon hooks
-    ReputationEntryMixin = { Initialize = function() end, OnEnter = function() end, OnLeave = function() end,
-        ShowFriendshipReputationTooltip = function() end },
-    ReputationSubHeaderMixin = { OnEnter = function() end, OnLeave = function() end },
-    ContainerFrameItemButtonMixin = { UpdateQuestItem = function() end },
-    BankPanelItemButtonMixin = { Refresh = function() end },
-    LootFrameElementMixin = { Init = function() end },
-    GameTooltip_Hide = function() end,
-    GameTooltip_SetDefaultAnchor = function() end,
-    GameTooltip_AddBlankLineToTooltip = function() end,
-    GameTooltip_SetTitle = addLine,
-    GameTooltip_AddNormalLine = addLine,
-    GameTooltip_AddColoredLine = addLine,
-    GameTooltip_AddColoredDoubleLine = addLine,
-    GetText = function(label) return label end,
-    GetLocale = function() return "enUS" end,
-    UnitSex = function() return 2 end,
-    UnitFactionGroup = function() return "Alliance" end,
-    MAX_REPUTATION_REACTION = 8,
-    FACTION_BAR_COLORS = {},
-    GRAY_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end },
-    GRAY_FONT_COLOR_CODE = "", FONT_COLOR_CODE_CLOSE = "",
-    min = math.min, max = math.max, floor = math.floor, ceil = math.ceil, mod = math.fmod,
-    tinsert = table.insert, tremove = table.remove, sort = table.sort,
-    strmatch = string.match, format = string.format,
 }
-for _, name in ipairs({ "GameTooltip", "EventRegistry", "TooltipDataProcessor", "Enum", "StatusTrackingBarManager" }) do
-    stubs[name] = anything
+function bar.GetWidth()
+    return 1000
 end
-for name, value in pairs(stubs) do _G[name] = value end
+function bar.Update() end
+StatusTrackingBarInfo = { BarsEnum = { Reputation = 1 } }
+StatusTrackingBarManager = { barContainers = { { bars = { bar } } } }
+
+-- ContainerFrame.lua's UpdateQuestItem
+ContainerFrameItemButtonMixin = {
+    UpdateQuestItem = function(self, isQuestItem, questID)
+        self.IconQuestTexture:SetTexture(questID and "bang" or "border")
+        self.IconQuestTexture:SetShown((questID or isQuestItem) and true or false)
+    end,
+}
+
+-- BankFrameTemplates.lua's Refresh and LootFrame.lua's Init, as far as the addon can tell
+BankPanelItemButtonMixin = { Refresh = function() end }
+LootFrameElementMixin = { Init = function() end }
 
 local addon = {}
-local function loadAddon()
-    for line in io.lines("GFW_FactionFriend.toc") do
-        local fileName = line:match("^([^#].*%.lua)%s*$")
-        if fileName then assert(loadfile(fileName))("GFW_FactionFriend", addon) end
+for line in io.lines("GFW_FactionFriend.toc") do
+    local fileName = line:match("^([^#].*%.lua)%s*$")
+    if fileName then
+        assert(loadfile(fileName))("GFW_FactionFriend", addon)
     end
 end
-loadAddon()
-addon.Settings = {}
-
-local function expectPotential(count, expected)
-    earCount = count
-    local potential = addon:FactionPotential(NIGHTCLAW, false)
-    assert(potential == expected, count .. " ears: expected " .. expected .. ", got " .. potential)
-end
-expectPotential(0, 0)
-expectPotential(4, 0)
-expectPotential(5, 200)
-expectPotential(12, 400)
-
--- the pane's hover tooltip: 12 ears at Friendly 2100/6000
-lines = {}
-ReputationEntryMixin.OnEnter({ factionID = NIGHTCLAW, elementData = factions[NIGHTCLAW] })
-local text = table.concat(lines, "\n")
-for _, expected in ipairs({ "400 reputation points available:", "400 points (2 turnins): | 10x [Ear]",
-    "After turnins: | FACTION_STANDING_LABEL5 (2500/6000)" }) do
-    assert(text:find(expected, 1, true), "missing '" .. expected .. "' in:\n" .. text)
-end
-
--- the ear's own tooltip names the faction; an item for a faction the client lacks adds nothing
-lines = {}
-addon:TooltipAddItemInfo(anything, EAR)
-assert(lines[2] and lines[2]:find("Nightclaw Druids", 1, true), "ear tooltip lacks the faction")
-lines = {}
-addon:SetupReverseCache()
-local function showOtherItemTooltips()
-    for itemID in pairs(GFW_FactionFriend_DB.TurninsByItem) do
-        if itemID ~= EAR then addon:TooltipAddItemInfo(anything, itemID) end
+local function fire(event, ...)
+    for index = 1, #frames do
+        local frame = frames[index]
+        if frame.events[event] then
+            frame.scripts.OnEvent(frame, event, ...)
+        end
     end
 end
-showOtherItemTooltips()
 
--- the bar's marker: hidden without turnins, at the edges, and before the bar has values
-local function markerPosition(value, max, potential)
-    local shown, position
-    local tick = {
-        SetShown = function(_, isShown) shown = isShown end,
-        SetPoint = function(_, _, _, _, offset) position = offset end,
+local function testBar()
+    -- logging in before the game has filled the bar
+    owned[EAR] = 12
+    fire("PLAYER_LOGIN")
+    assert(bar.turninShading.shown == false and bar.turninMarker.shown == false)
+
+    -- 12 ears are 2 turn-ins of 200; the shading and the marker end at the same place
+    bar.value, bar.max, bar.factionID = 2100, 6000, NIGHTCLAW
+    bar:Update()
+    assert(bar.turninShading.shown and bar.turninShading.value == 2500 and bar.turninShading.maximum == 6000)
+    assert(bar.turninMarker.shown and math.abs(bar.turninMarker.offset - 2500 / 6000 * 1000) < 0.001)
+    bar.scripts.OnEnter(bar)
+    assert(GameTooltip.shown)
+    bar.scripts.OnLeave(bar)
+    assert(not GameTooltip.shown)
+
+    -- handing in 5 ears raises the reputation before the ears leave the bags; the end point must not move
+    bar.value = 2300
+    bar:Update()
+    assert(bar.turninShading.value == 2500, "jumped to " .. bar.turninShading.value)
+    owned[EAR] = 7
+    fire("BAG_UPDATE_DELAYED")
+    assert(bar.turninShading.value == 2500)
+    settle()
+    assert(bar.turninShading.value == 2500 and bar.turninShading.shown)
+
+    -- the bag event alone updates the bar; 4 ears are not a turn-in
+    owned[EAR] = 4
+    fire("BAG_UPDATE_DELAYED")
+    settle()
+    assert(not bar.turninShading.shown and not bar.turninMarker.shown)
+
+    -- past the end of the bar the shading fills it and the marker hides
+    owned[EAR] = 100
+    fire("BAG_UPDATE_DELAYED")
+    settle()
+    assert(bar.turninShading.shown and not bar.turninMarker.shown)
+
+    -- another faction shows at once
+    owned = { [21377] = 5 }
+    watched, bar.factionID, bar.value, bar.max = factions[3], 576, 100, 3000
+    bar:Update()
+    assert(bar.turninShading.value == 150)
+
+    -- nothing to show with no faction tracked
+    watched = nil
+    bar:Update()
+    settle()
+    bar.scripts.OnEnter(bar)
+    assert(not bar.turninShading.shown and not GameTooltip.shown)
+end
+testBar()
+
+local STANDINGS = { [4] = 0, [5] = 3000, [6] = 9000, [8] = 42000 }
+local function expectPotential(factionID, reaction, items, expected)
+    owned = items
+    watched = { factionID = factionID, reaction = reaction, currentStanding = STANDINGS[reaction] }
+    local potential = addon.getPotential(watched)
+    assert(potential == expected, factionID .. ": expected " .. expected .. ", got " .. potential)
+end
+expectPotential(576, 4, { [21377] = 10, [21383] = 5 }, 150)
+-- Dark Iron Residue counts at Friendly only
+expectPotential(59, 4, { [18945] = 8 }, 0)
+expectPotential(59, 5, { [18945] = 8 }, 50)
+expectPotential(59, 6, { [18945] = 8 }, 0)
+-- the three Cenarion badges only count as a set
+expectPotential(609, 4, { [20800] = 3, [20801] = 2 }, 0)
+expectPotential(609, 4, { [20800] = 3, [20801] = 2, [20802] = 1 }, 200)
+-- no more than it takes to reach the next limit: 6,000 to Honored, 39,000 to Exalted, nothing at Exalted
+expectPotential(59, 5, { [18945] = 4000 }, 6000)
+expectPotential(NIGHTCLAW, 5, { [EAR] = 5000 }, 39000)
+expectPotential(NIGHTCLAW, 8, { [EAR] = 50 }, 0)
+-- a faction without turn-ins, and the other side's
+expectPotential(72, 4, { [EAR] = 50 }, 0)
+expectPotential(729, 4, { [17642] = 5 }, 0)
+
+local function testTurninData()
+    -- an item listed twice for one faction would be counted twice
+    for _, turninsByFaction in pairs(addon.turnins) do
+        for factionID, turnins in pairs(turninsByFaction) do
+            local seen = {}
+            for _, turnin in ipairs(turnins) do
+                for itemID in pairs(turnin.items) do
+                    assert(not seen[itemID], "faction " .. factionID .. " lists item " .. itemID .. " twice")
+                    seen[itemID] = true
+                end
+            end
+        end
+    end
+end
+testTurninData()
+
+-- one bag button, reused for different items
+local slotItem
+C_Container = {
+    GetContainerItemID = function()
+        return slotItem
+    end,
+}
+local button = {
+    IconQuestTexture = newFrame(),
+    GetSlotAndBagID = function()
+        return 1, 0
+    end,
+}
+local function expectMark(itemID, isQuestItem, questID, isShown, isTinted)
+    slotItem = itemID
+    ContainerFrameItemButtonMixin.UpdateQuestItem(button, isQuestItem, questID)
+    local texture = button.IconQuestTexture
+    assert(texture.shown == isShown and texture.tinted == isTinted, "wrong mark on item " .. tostring(itemID))
+end
+expectMark(EAR, false, nil, true, true)
+expectMark(nil, false, nil, false, false) -- an empty slot
+expectMark(EAR, true, nil, true, true)
+expectMark(1, true, nil, true, false) -- a quest item keeps the game's border
+expectMark(EAR, false, 99, true, false) -- a quest starter keeps the game's mark
+expectMark(17642, false, nil, false, false) -- the Horde's turn-in item
+
+local function testBankAndLoot()
+    local bankButton = { IconQuestTexture = newFrame(), questItemInfo = {}, itemInfo = { itemID = EAR } }
+    BankPanelItemButtonMixin.Refresh(bankButton)
+    assert(bankButton.IconQuestTexture.tinted == true)
+    bankButton.itemInfo = nil
+    BankPanelItemButtonMixin.Refresh(bankButton)
+    assert(bankButton.IconQuestTexture.tinted == false, "an empty bank slot kept the mark")
+
+    local link = "[ear]"
+    GetLootSlotInfo = function() end
+    GetLootSlotLink = function()
+        return link
+    end
+    GetItemInfoFromHyperlink = function(itemLink)
+        return assert(itemLink) and EAR
+    end
+    local lootEntry = {
+        IconQuestTexture = newFrame(),
+        GetSlotIndex = function()
+            return 1
+        end,
     }
-    local barFrame = { value = value, max = max, GetWidth = function() return 1000 end }
-    addon.UpdatePotentialTick({ potentialTick = tick, GetParent = function() return barFrame end }, potential)
-    return shown and position or nil
+    LootFrameElementMixin.Init(lootEntry)
+    assert(lootEntry.IconQuestTexture.tinted == true)
+    link = nil -- money
+    LootFrameElementMixin.Init(lootEntry)
+    assert(lootEntry.IconQuestTexture.tinted == false)
 end
-assert(markerPosition(2000, 8000, 400) == 300)
-assert(markerPosition(2000, 8000, 0) == nil)
-assert(markerPosition(2000, 8000, 6000) == nil)
-assert(markerPosition(nil, nil, 400) == nil)
+testBankAndLoot()
 
--- Stormwind's turnins use retail-only badges and currencies
-assert(addon:FactionPotential(STORMWIND, true) == 0)
+local function testBreakdown()
+    -- 12 ears, 7 of them in the bank
+    C_Item.GetItemCount = function(_, includeBank)
+        return includeBank and 12 or 5
+    end
+    addon.addFactionToTooltip(GameTooltip, factions[2])
+    local expected = {
+        "Nightclaw Druids",
+        "Standing: | FACTION_STANDING_LABEL5 (2100/6000)",
+        "400 reputation points available:",
+        "400 points (2 turn-ins): | 10x [258771] (5 in bank)",
+        "After turn-ins: | FACTION_STANDING_LABEL5 (2500/6000)",
+    }
+    local text = table.concat(tooltipLines, "\n")
+    assert(text == table.concat(expected, "\n"), text)
 
--- quest borders: the base UI's border stays, and a reused slot loses our tint
-local tinted, hidden
-local slotItem = EAR
-C_Container = { GetContainerItemInfo = function() return { itemID = slotItem } end }
-BLUE_FONT_COLOR = { GetRGBA = function() return 0, 0, 1, 1 end }
-addon.Settings.HighlightItems = true
-local questTexture = setmetatable({
-    SetDesaturated = function(_, isDesaturated) tinted = isDesaturated end,
-    Hide = function() hidden = true end,
-}, { __index = function() return function() end end })
-local slot = { IconQuestTexture = questTexture, GetSlotAndBagID = function() return 1, 1 end }
-addon.ContainerItemButtonUpdateQuestItem(slot, true, nil)
-assert(tinted == true, "ears are not highlighted")
-slotItem = 1
-addon.ContainerItemButtonUpdateQuestItem(slot, true, 99)
-assert(tinted == false, "a quest starter kept the tint")
-addon.ContainerItemButtonUpdateQuestItem(slot, true, nil)
-assert(not hidden, "a quest item lost its border")
-
--- the search field: symbols are plain text, and arrow keys without results do nothing
-strlower, strlen, strsub, strfind = string.lower, string.len, string.sub, string.find
-local known = { factions[NIGHTCLAW] }
-C_Reputation.GetFactionDataByIndex = function(index) return known[index] end
-assert(#addon:SearchFactionList("NIGHT") == 1)
-assert(#addon:SearchFactionList("nig(") == 0)
-assert(#addon:SearchFactionList("nightclaw%") == 0)
-FFF_SearchResultsContainer = { results = {}, searchResults = {} }
-IsShiftKeyDown = function() return false end
-for _, key in ipairs({ "UP", "DOWN", "TAB" }) do FFF_SearchBoxMixin.OnKeyDown({}, key) end
-
--- chat messages: only the formats used here are real, the rest never match
-local neverMatches = { __index = function(_, key)
-    if type(key) == "string" and key:find("_STANDING_") then return "never: " .. key .. " %s" end
-end }
-setmetatable(_G, neverMatches)
-FACTION_STANDING_INCREASED = "Reputation with %s increased by %d."
-FACTION_STANDING_CHANGED = "You are now %s with %s."
-C_Reputation.GetFactionDataByID = function(factionID) return factions[assert(factionID, "nil factionID")] end
-addon.Recents = {}
-
--- a standing change with a faction we can't find leaves the message alone
-assert(addon.SystemMessageFilter({}, "CHAT_MSG_SYSTEM", "You are now Friendly with Newfolk.") == false)
-
--- a new faction's first message waits for the faction, then shows once in each chat window
-C_Timer = { NewTimer = function() return { Cancel = function() end } end }
-known = {}
-local windows = {}
-for number = 1, 2 do
-    windows[number] = { shown = 0, MessageEventHandler = function(self, event, message)
-        if not addon.CombatMessageFilter(self, event, message) then self.shown = self.shown + 1 end
-    end }
-    windows[number]:MessageEventHandler("FACTION", "Reputation with Nightclaw Druids increased by 200.")
-    assert(windows[number].shown == 0)
+    -- enough to reach the next standing, and a set of three items
+    C_Item.GetItemCount = function()
+        return 1
+    end
+    addon.addFactionToTooltip(GameTooltip, { factionID = 609, name = "Circle", reaction = 4, currentStanding = 2900 })
+    assert(
+        tooltipLines[#tooltipLines] == "After turn-ins: | FACTION_STANDING_LABEL5 (200/6000)",
+        tooltipLines[#tooltipLines]
+    )
 end
-addon.EventHandlers.FACTION_STANDING_CHANGED(nil, NIGHTCLAW)
-assert(windows[1].shown == 1 and windows[2].shown == 1, "shown " .. windows[1].shown .. " times")
+testBreakdown()
 
--- a format with reordered arguments reads the same the second time
-REORDERED_FORMAT = "%2$s: %1$s"
-for _ = 1, 2 do
-    local first, second = addon:FormatMatch("A: B", "REORDERED_FORMAT")
-    assert(first == "B" and second == "A")
+local function recents()
+    return table.concat(GFW_FactionFriend_Recents, " ")
 end
+
+local function testTracking()
+    GFW_FactionFriend_Recents = {}
+    local function gain(...)
+        for _, text in ipairs({ ... }) do
+            fire("CHAT_MSG_COMBAT_FACTION_CHANGE", text)
+        end
+        if runTimer then
+            runTimer()
+        end
+        runTimer = nil
+    end
+
+    watched = nil
+    gain("Reputation with Nightclaw Druids increased by 1,200.")
+    assert(watched == factions[2] and recents() == "2758")
+    -- the largest gain wins, but an inactive faction never does
+    gain(
+        chat.increased:format("Nightclaw Druids", 5),
+        chat.increased:format("Argent Dawn", 25),
+        chat.increased:format("Timbermaw Hold", 50)
+    )
+    assert(watched == factions[4] and recents() == "2758 576 529")
+    -- a loss doesn't switch; other messages, unknown factions and headers do nothing
+    gain(chat.decreased:format("Nightclaw Druids", 500))
+    assert(watched == factions[4] and recents() == "576 529 2758")
+    gain("You feel popular.", chat.increased:format("Newfolk", 5), chat.increased:format("Zephras Isle", 5))
+    assert(watched == factions[4] and recents() == "576 529 2758")
+
+    -- picking a faction by hand counts as recent; the pane's "stop tracking" (0) doesn't
+    C_Reputation.SetWatchedFactionByIndex(4)
+    C_Reputation.SetWatchedFactionByIndex(0)
+    assert(recents() == "576 2758 529")
+    for factionID = 1001, 1010 do
+        C_Reputation.SetWatchedFactionByID(factionID)
+    end
+    assert(recents() == "1003 1004 1005 1006 1007 1008 1009 1010")
+end
+testTracking()
+
+-- Records a menu as one line of text per entry, submenus included.
+local function newMenu(entries, radios)
+    local menu = newFrame()
+    local function record(kind)
+        return function(_, text, _, _, data)
+            entries[#entries + 1] = kind .. (text and " " .. text or "")
+            local entry = newMenu(entries, radios)
+            function entry.AddInitializer(_, initializer)
+                local row = setmetatable({}, {
+                    __index = function()
+                        return newFrame
+                    end,
+                })
+                row.fontString, row.leftTexture1 = newFrame(), newFrame()
+                initializer(row)
+            end
+            if kind == "radio" then
+                radios[text] = data
+            end
+            return entry
+        end
+    end
+    menu.CreateButton, menu.CreateRadio, menu.CreateTitle = record("button"), record("radio"), record("title")
+    menu.CreateSpacer, menu.QueueDivider = record("spacer"), record("divider")
+    return menu
+end
+
+local function openMenu()
+    local entries, radios = {}, {}
+    MenuUtil = {
+        CreateContextMenu = function(owner, build)
+            build(owner, newMenu(entries, radios))
+        end,
+    }
+    addon.showFactionMenu(bar)
+    return table.concat(entries, "\n"), radios
+end
+
+local function testMenu()
+    GFW_FactionFriend_Recents = { 529, 9999 } -- the second is unknown to the game
+    factions = {
+        { factionID = 1, name = "Hub", isHeader = true },
+        { factionID = 2, name = "One", reaction = 4, currentStanding = 0 },
+        {
+            factionID = 3,
+            name = "Group",
+            isHeader = true,
+            isChild = true,
+            isHeaderWithRep = true,
+            reaction = 4,
+            currentStanding = 0,
+        },
+        { factionID = 4, name = "Two", isChild = true, reaction = 4, currentStanding = 0 },
+        { factionID = 529, name = "Argent Dawn", reaction = 4, currentStanding = 200 },
+        { factionID = 5, name = "Closed", isHeader = true, isCollapsed = true },
+        { factionID = 0, name = "Inactive", isHeader = true },
+        { factionID = 6, name = "Hidden", reaction = 4, currentStanding = 0 },
+    }
+    local expected = {
+        "title H U B",
+        "radio One",
+        "spacer",
+        "radio Group",
+        "radio Two",
+        "spacer",
+        "radio Argent Dawn",
+        "divider",
+        "title Recent factions",
+        "radio Argent Dawn",
+        "divider",
+        "button Show Reputation Pane",
+    }
+    local text, radios = openMenu()
+    assert(text == table.concat(expected, "\n"), text)
+    assert(radios["Argent Dawn"] == 529)
+
+    -- a long list puts each header in a submenu instead
+    for index = 1, 20 do
+        table.insert(factions, 2, { factionID = 100 + index, name = "Extra", reaction = 4, currentStanding = 0 })
+    end
+    text = openMenu()
+    assert(text:find("^button Hub\nradio Extra\n"), text)
+end
+testMenu()
 print("nightclaw_test: ok")

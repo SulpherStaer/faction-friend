@@ -1,29 +1,14 @@
 ## Interface: 16001
-## Version: 13.0.0
+## Version: 14.0.0
 ## Author: Gazmik Fizzwidget
 ## X-Website: http://fizzwidget.com/factionfriend
-## X-Appcast: http://fizzwidget.com/notes/factionfriend/feed
 ## Title: Fizzwidget FactionFriend
-## Notes: Switches WoW's builtin reputation watch bar automatically and helps keep track of faction turnin items.
+## Notes: Shows on the reputation bar how much your turn-in items are worth, marks those items, and tracks the faction you gain reputation with.
 ## Category: User Interface
 ## IconTexture: Interface/Icons/achievement_reputation_08
-## SavedVariables: GFW_FactionFriend_Settings
 ## SavedVariablesPerCharacter: GFW_FactionFriend_Recents
-## OptionalDeps: GFW_HoverTips
 
-# factions/turnins DB
-DB/00_base.lua
-DB/01_vanilla.lua
-DB/12_forever.lua
-
-# core
-Localization.lua
-FactionFriend.lua
-
+Turnins.lua
+TrackedFaction.lua
 FactionMenu.lua
-MessageFilter.lua
-PotentialGains.lua
-ReputationPane.lua
-Settings.lua
-
-ReputationPane.xml
+FactionFriend.lua
