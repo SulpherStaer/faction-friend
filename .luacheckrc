@@ -17,6 +17,7 @@ read_globals = {
     "C_Reputation",
     "C_Timer",
     "ContainerFrameItemButtonMixin",
+    "CreateColor",
     "CreateFrame",
     "EXHAUSTION_TICK_OFFSET_Y",
     "FACTION_BAR_COLORS",

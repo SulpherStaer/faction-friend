@@ -18,15 +18,16 @@ old addon is commit `3d7a531`; look there first if Sil misses something else.
 It is our own code now, on the full Lua standard. It handles only the standard Hated to Exalted standings: RankedBoost
 lists no renown, friendship or paragon faction on Forever.
 
-Sil once asked to be surprised. The answer: when the turn-ins are enough for the next standing, the shading turns gold and
-pulses (`styleShading`), and the tooltip ends with a remark about the faction (`REMARKS`). Sil found it and keeps it.
+Sil once asked to be surprised. The answer: when the turn-ins are enough for the next standing, the bar turns to
+shining gold (`addGold`, `showGold`), and the tooltip ends with a remark about the faction (`REMARKS`). Sil found it and keeps it.
 They have read only the Nightclaw Druids' remark, so let them find the others in play.
 
 ## Checked in game
 
 Sil, 2026-12-23: handing in ears no longer makes the bar's end point jump, and the addon behaves correctly. Not
 mentioned separately: the bank and loot marks, and switching when several factions gain at once. Later that day Sil saw
-the gold shading and the Nightclaw Druids' remark; whether it pulses, they didn't say.
+the gold pulse and the Nightclaw Druids' remark, but found the gold too brown. It is now its own layer in front of the
+bar's dark background, and brightens instead of fading: "MUUCH more gold".
 
 Known limit: a gain with a faction under a collapsed header may not switch the bar, because the game may leave it out
 of the faction list (upstream had the same limit).

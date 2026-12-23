@@ -48,11 +48,11 @@ function newFrame(_, _, parent)
     function frame:HookScript(name, handler)
         self.scripts[name] = handler
     end
-    function frame:SetStatusBarTexture(atlas)
-        self.atlas = atlas
-    end
     function frame:SetPlaying(isPlaying)
         self.playing = isPlaying
+    end
+    function frame.CreateTexture()
+        return newFrame()
     end
     function frame.CreateAnimationGroup()
         return newFrame()
@@ -187,15 +187,15 @@ BLUE_FONT_COLOR = {
 
 local bar = newFrame()
 bar.OverlayFrame = newFrame()
-bar.StatusBar = {
-    GetStatusBarTexture = function()
-        return {
-            GetAtlas = function()
-                return "fill"
-            end,
-        }
-    end,
-}
+bar.StatusBar = newFrame()
+bar.StatusBar.GetStatusBarTexture = function()
+    return {
+        GetAtlas = function()
+            return "fill"
+        end,
+    }
+end
+CreateColor = function() end
 function bar.GetWidth()
     return 1000
 end
@@ -268,8 +268,8 @@ local function testBar()
     fire("BAG_UPDATE_DELAYED")
     settle()
     assert(bar.turninShading.shown and not bar.turninMarker.shown)
-    -- and it turns gold and pulses, because that is enough for the next standing
-    assert(bar.turninPulse.playing and bar.turninShading.atlas:find("Yellow"))
+    -- and it turns gold and shines, because that is enough for the next standing
+    assert(bar.turninGold.shown and bar.turninShine.shown and bar.turninPulse.playing)
 end
 testBar()
 
@@ -279,7 +279,7 @@ local function testSwitchingBar()
     watched, bar.factionID, bar.value, bar.max = factions[3], 576, 100, 3000
     bar:Update()
     assert(bar.turninShading.value == 150)
-    assert(not bar.turninPulse.playing and bar.turninShading.atlas == "fill")
+    assert(not bar.turninGold.shown and not bar.turninShine.shown and not bar.turninPulse.playing)
 
     -- nothing to show with no faction tracked
     watched = nil

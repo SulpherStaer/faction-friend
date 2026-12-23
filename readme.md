@@ -20,6 +20,10 @@ The amount is an estimate: the addon can't tell whether you have unlocked a turn
 
 ## Version history
 
+### v. 14.2.1
+
+- The gold is now really gold instead of brownish yellow
+
 ### v. 14.2.0
 
 - The shading pulses gold once your turn-ins are enough for the next standing, and the tooltip adds a remark

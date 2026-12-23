@@ -136,16 +136,10 @@ end
 -- Reputation bar
 ------------------------------------------------------
 
--- Grey while the turn-ins fall short of the next standing, pulsing gold once they are enough.
-local function styleShading(barFrame, isEnough)
-    local shading = barFrame.turninShading
-    if isEnough then
-        shading:SetStatusBarTexture("UI-HUD-ExperienceBar-Fill-Reputation-Faction-Yellow")
-        shading:SetStatusBarColor(1, 1, 1, 1)
-    else
-        shading:SetStatusBarTexture(barFrame.StatusBar:GetStatusBarTexture():GetAtlas())
-        shading:SetStatusBarColor(0.5, 0.5, 0.5, 1)
-    end
+-- The bar turns to shining gold once the turn-ins are enough for the next standing.
+local function showGold(barFrame, isEnough)
+    barFrame.turninGold:SetShown(isEnough)
+    barFrame.turninShine:SetShown(isEnough)
     barFrame.turninPulse:SetPlaying(isEnough)
 end
 
@@ -162,12 +156,15 @@ local function updateHighlight(barFrame)
     shading:SetShown(potential > 0)
     marker:Hide()
     if potential == 0 then
+        showGold(barFrame, false)
         return
     end
 
     -- the bar's own GetValue() is still animating after a gain; value and max are where it will end
     local total = barFrame.value + potential
-    styleShading(barFrame, total >= barFrame.max)
+    showGold(barFrame, total >= barFrame.max)
+    shading:SetStatusBarTexture(barFrame.StatusBar:GetStatusBarTexture():GetAtlas())
+    shading:SetStatusBarColor(0.5, 0.5, 0.5, 1)
     shading:SetMinMaxValues(0, barFrame.max)
     shading:SetValue(total)
 
@@ -221,21 +218,42 @@ local function hideBarTooltip(barFrame)
     GameTooltip:Hide()
 end
 
+-- Drawn between the bar's dark background and its fill; behind the background, gold looks brown.
+local function createBarLayer(barFrame, subLevel)
+    local layer = barFrame.StatusBar:CreateTexture(nil, "BACKGROUND", nil, subLevel)
+    layer:SetAllPoints()
+    layer:Hide()
+    return layer
+end
+
+local function addGold(barFrame)
+    local gold = createBarLayer(barFrame, 2)
+    gold:SetColorTexture(1, 1, 1)
+    gold:SetGradient("VERTICAL", CreateColor(1, 0.72, 0, 1), CreateColor(1, 0.92, 0.4, 1))
+    barFrame.turninGold = gold
+
+    -- brightens the gold and fades again; fading the gold itself would turn it brown
+    local shine = createBarLayer(barFrame, 3)
+    shine:SetColorTexture(1, 1, 0.8, 0.5)
+    barFrame.turninShine = shine
+
+    local pulse = shine:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local fade = pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(0)
+    fade:SetToAlpha(1)
+    fade:SetDuration(1.2)
+    fade:SetSmoothing("IN_OUT")
+    barFrame.turninPulse = pulse
+end
+
 local function addHighlight(barFrame)
     local shading = CreateFrame("StatusBar", nil, barFrame)
     shading:SetAllPoints()
     shading:SetFrameLevel(0) -- under the bar's own fill
     shading:EnableMouse(false)
     barFrame.turninShading = shading
-
-    local pulse = shading:CreateAnimationGroup()
-    pulse:SetLooping("BOUNCE")
-    local fade = pulse:CreateAnimation("Alpha")
-    fade:SetFromAlpha(1)
-    fade:SetToAlpha(0.35)
-    fade:SetDuration(1.2)
-    fade:SetSmoothing("IN_OUT")
-    barFrame.turninPulse = pulse
+    addGold(barFrame)
 
     -- the experience bar's rested marker; on the overlay so it draws above the border
     local marker = CreateFrame("Button", nil, barFrame.OverlayFrame)
