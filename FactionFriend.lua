@@ -137,7 +137,6 @@ end
 ------------------------------------------------------
 
 -- Grey while the turn-ins fall short of the next standing, pulsing gold once they are enough.
--- The gold, the pulse and REMARKS are a surprise Sil hasn't found yet: read the end of HANDOFF.md first.
 local function styleShading(barFrame, isEnough)
     local shading = barFrame.turninShading
     if isEnough then
