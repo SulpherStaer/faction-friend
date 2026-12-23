@@ -228,6 +228,7 @@ end
 
 function Search:OnKeyDown(key)
     local container = FFF_SearchResultsContainer
+    if not container.selectedIndex then return end -- no results
     local newIndex 
     if key == "UP" or key == "TAB" and IsShiftKeyDown() then
         newIndex = max(1, container.selectedIndex - 1)
@@ -272,7 +273,7 @@ function T:SearchFactionList(searchText)
     for index = 1, T.MAX_FACTIONS do
         local factionData = C_Reputation.GetFactionDataByIndex(index)
         if not factionData then break end
-        if strmatch(strlower(factionData.name), text) then
+        if strfind(strlower(factionData.name), text, 1, true) then
             tinsert(results, factionData)
         end
     end

@@ -129,10 +129,6 @@ function T:ItemCount(itemID)
     if DB.TimeLimitedPurchase[itemID] and not T.Settings.IncludeTimewarped then
         return 0, 0, 0, 0
     end
-    if FFF_FakeItemCount and FFF_FakeItemCount[itemID] then
-        -- useful for debugging
-        return FFF_FakeItemCount[itemID], 0, 0, 0
-    end
     if type(itemID) == "string" then
         -- currency
         local currencyID = strmatch(itemID, "currency:(%d+)")
@@ -283,57 +279,6 @@ function T:TooltipAddFactionReport(tooltip, factionID, factionData, friendshipDa
 
     GameTooltip_AddColoredDoubleLine(tooltip, L.AfterTurninsLabel, text, HIGHLIGHT_FONT_COLOR, color)
 end
-
-------------------------------------------------------
--- Debug aids
-------------------------------------------------------
-
--- debug only
-function FFF_PrintReport(factionID)
-    local factionData = C_Reputation.GetFactionDataByID(factionID)
-    local friendshipData = C_GossipInfo.GetFriendshipReputation(factionID)
-    
-    local potential, reportLines, rankData = T:FactionPotential(factionID, true, factionData, friendshipData)
-        
-    local standingText, color = T:StandingText(factionID, true, factionData, friendshipData)
-    
-    print(T:FactionLink(factionID, factionData, friendshipData), standingText)
-    print(L.TotalPotentialLabel:format(potential))
-    
-    for _, reportLine in pairs(reportLines) do
-        for reportHeader, itemLines in pairs(reportLine) do
-            for index, line in pairs(itemLines) do
-                print(
-                    "  ",
-                    index == 1 and reportHeader or "  ",
-                    line
-                )
-            end
-        end
-    end
-    
-    local afterTurnins = T:AfterTurninsText(potential, factionID, factionData, friendshipData, rankData)
-    
-    print(L.AfterTurninsLabel, afterTurnins)
-end
-
--- more debug
-function FFF_PrintExploitableFactions()
-    for index = 1, T.MAX_FACTIONS do
-        local factionData = C_Reputation.GetFactionDataByIndex(index)
-        if not factionData then break end
-        
-        local potential = T:FactionPotential(factionData.factionID, false, factionData)
-        if potential > 0 then
-            print(
-                T:FactionLink(factionData.factionID, factionData),
-                ":",
-                potential
-            ) 
-        end
-    end
-end
-
 
 ------------------------------------------------------
 -- Potential rep gain calculator

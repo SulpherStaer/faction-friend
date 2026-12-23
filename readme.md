@@ -48,11 +48,15 @@ It's amazing the lengths some will go to to win friends. Gaining the trust of fu
 
 - Runs on WoW Forever (interface 16001) instead of retail
 - Added Nightclaw Druids: More Al'Aketh Ears (5 Al'Aketh Cultist's Ears for 200 reputation)
-- Loads only the Classic and Forever turnins; the later expansions' files are still in the DB folder
+- Includes only the Classic and Forever turnins
 - In the Reputation pane, mousing over a faction shows the tooltip when you have something to turn in for it
 - The reputation watch bar marks where your turnins would take you again, like the rested marker on the experience bar
 - Fixed errors for turnins whose items, currencies or factions the client doesn't have
-- Fixed quest items losing their border in bags, bank and loot
+- Fixed quest items losing their border in bags, bank and loot, or keeping the turnin highlight's tint
+- Fixed errors in the Reputation pane's search field when typing symbols, or pressing arrow keys without results
+- Fixed an error on reaching a new standing with a faction the addon can't find
+- Fixed the first reputation message from a new faction repeating with several chat windows
+- Fixed names and amounts trading places in reputation messages in some languages
 
 ### v. 12.0.1 - 2026/04/26
 

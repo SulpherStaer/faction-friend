@@ -9,7 +9,8 @@ local L = _G[addonName.."_Locale"].Text
 T.FormatMatchInfo = {}
 function T:FormatMatch(text, formatStringName)
     
-    local pattern, reorders = T.FormatMatchInfo[formatStringName]
+    local info = T.FormatMatchInfo[formatStringName]
+    local pattern, reorders = info and info.pattern, info and info.reorders
     if not pattern then
         pattern = _G[formatStringName]
         
@@ -31,7 +32,7 @@ function T:FormatMatch(text, formatStringName)
         pattern = pattern:gsub("%%f", "(%%d+%%.*%%d*)") -- %g or %f to (%d+%.*%d*)
         
         -- cache it
-        T.FormatMatchInfo[formatStringName] = pattern, reorders
+        T.FormatMatchInfo[formatStringName] = {pattern = pattern, reorders = reorders}
     end
 
     -- search input text according to the pattern
@@ -163,37 +164,22 @@ end
 
 -- programmatically triggered queue for order dependency of getting factino info
 T.CombatMessageQueue = {}
-function T:QueueCombatMessage(frame, event, message, factionName, isWarbandFaction, ...)
+function T:QueueCombatMessage(frame, event, message, factionName, ...)
     assert(factionName ~= nil and factionName ~= "")
-    local cacheKey = factionName .. (isWarbandFaction and "|W" or "")
-    if not T.CombatMessageQueue[cacheKey] then
-        T.CombatMessageQueue[cacheKey] = {}
+    if not T.CombatMessageQueue[factionName] then
+        T.CombatMessageQueue[factionName] = {}
     end
-    tinsert(T.CombatMessageQueue[cacheKey], {frame=frame, event=event, message=message, args={...}})
+    tinsert(T.CombatMessageQueue[factionName], {frame=frame, event=event, message=message, args={...}})
 end
 
-function T:HandleQueuedCombatMessages(cacheKey)
-    if not cacheKey then return end
-    local messages = T.CombatMessageQueue[cacheKey] or {}
-    local factionName, isWarband = strsplit("|", cacheKey)
-    if not messages then
-        -- print("trying to handle queue for", cacheKey, "failed")
-        return
-    end
+function T:HandleQueuedCombatMessages(factionName)
+    local messages = factionName and T.CombatMessageQueue[factionName]
+    if not messages then return end
     
-    T.CombatMessageQueue[cacheKey] = nil
+    T.CombatMessageQueue[factionName] = nil
     for _, messageInfo in pairs(messages) do
-        -- BUG errors on 12.0, ChatFrame_MessageEventHandler
-        -- we queue on behalf of our event-handling frame, but we want all actual ChatFrames to handle the queued message
-        -- ChatFrame_MessageEventHandler(messageInfo.frame, messageInfo.event, messageInfo.message, unpack(messageInfo.args))
-        -- print("processing", messageInfo.event, messageInfo.message)
-        ChatFrameUtil.ForEachChatFrame(function(frame)
-            if frame:IsEventRegistered(messageInfo.event) then
-                if frame.MessageEventHandler then
-                    frame:MessageEventHandler(messageInfo.event, messageInfo.message, unpack(messageInfo.args))
-                end
-            end
-        end)
+        -- each chat frame queued its own copy
+        messageInfo.frame:MessageEventHandler(messageInfo.event, messageInfo.message, unpack(messageInfo.args))
     end
 end
 
@@ -219,22 +205,13 @@ function T:CombatMessageFilter(event, message, ...)
 
     -- can't do anything if we don't know the faction yet
     -- keep track of the message so we can try again when the faction becomes known
-    if --[[T.TestQueue or]] not factionID then
-        T:QueueCombatMessage(self, event, message, factionName, isWarbandFaction, ...)
-        -- print(T.TestQueue and "testing queue" or "queued", event, message, factionName, ...)
-        -- T.TestQueue = nil
+    if not factionID then
+        T:QueueCombatMessage(self, event, message, factionName, ...)
         return true
     end
         
     -- add to recents
     T.AddToRecents(factionID)
-    
-    -- check name of guild faction
-    -- message might have either actual guild name or a generic token
-    if not factionID and (factionName == GUILD or factionName == GUILD_REPUTATION) then
-        factionID = T.GUILD_FACTION_ID
-        factionName = GetGuildInfo("player")
-    end
     
     -- switch watched faction only for gains
     if amount > 0 and T:ShouldSetWatchedFaction(factionID) then
@@ -330,20 +307,6 @@ function T:FactionStandingChangeFromMessage(message)
 
 end
 
-
-T.SystemMessageQueue = {}
-function T:QueueSystemMessage(frame, event, message, ...)
-    tinsert(T.SystemMessageQueue, {frame=frame, event=event, message=message, args={...}})
-end
-
-function T:HandleQueuedSystemMessages()
-    local messages = T.SystemMessageQueue or {}
-    T.SystemMessageQueue = {}
-    for _, messageInfo in pairs(messages) do
-        ChatFrame_MessageEventHandler(messageInfo.frame, messageInfo.event, messageInfo.message, unpack(messageInfo.args))
-    end
-end
-
 function T:SystemMessageFilter(event, message, ...)
     local newStanding, factionName, pattern, isFriendship, isGuild = T:FactionStandingChangeFromMessage(message)
     if not newStanding then
@@ -364,27 +327,10 @@ function T:SystemMessageFilter(event, message, ...)
         end
     end
         
-    if not factionID and isGuild then
-        factionName = GetGuildInfo("player")
-
-        -- on joining a guild, FACTION_STANDING_CHANGED_GUILD fires before GetGuildInfo can return data
-        -- and FACTION_STANDING_CHANGED_GUILD doesn't include guild name
-        -- queue handling this system message until guild info is ready
-        if not factionName then
-            if not T.EventHandlers.PLAYER_GUILD_UPDATE then
-                -- create this function first time we need it so we don't have to register/unregister
-                T.EventHandlers.PLAYER_GUILD_UPDATE = function(self, unit)
-                    local guildName = GetGuildInfo("player")
-                    if not guildName then return end
-                    
-                    T:HandleQueuedSystemMessages()
-                    self:UnregisterEvent("PLAYER_GUILD_UPDATE")
-                end
-            end
-
-            T:QueueSystemMessage(self, event, message, ...)
-            return false
-        end
+    -- nil if we can't find the faction by name, or its info isn't ready (e.g. just joined a guild)
+    local factionData = factionID and C_Reputation.GetFactionDataByID(factionID)
+    if not factionData then
+        return false
     end
 
     -- take care of any rep-increase messages that predate first learning the faction
@@ -395,7 +341,6 @@ function T:SystemMessageFilter(event, message, ...)
         
     -- (don't switch watched faction; we do that only for gains)
     
-    local factionData = C_Reputation.GetFactionDataByID(factionID)
     local friendshipData = C_GossipInfo.GetFriendshipReputation(factionData.factionID)
 
     if T.Settings.CleanUpOnComplete then

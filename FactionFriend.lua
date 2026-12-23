@@ -704,6 +704,7 @@ function T.ContainerItemButtonUpdateQuestItem(frame, isQuestItem, questID, isAct
 	
 	if questID then 
 		-- base UI already highlighted as regular quest item
+		T.UpdateItemButton(frame) -- clears our tint from a reused button
 		return
 	end
 	local slotID, bagID = frame:GetSlotAndBagID()
@@ -719,6 +720,7 @@ function T.BankPanelItemButtonRefresh(frame)
 	local questItemInfo = frame.questItemInfo
 	if questItemInfo.questID then 
 		-- base UI already highlighted as regular quest item
+		T.UpdateItemButton(frame) -- clears our tint from a reused button
 		return
 	end
 	
@@ -735,6 +737,7 @@ function T.LootFrameElementInit(frame)
 	local texture, item, quantity, currencyID, itemQuality, locked, isQuestItem, questID, isActive = GetLootSlotInfo(slotIndex)
 	if questID then 
 		-- base UI already highlighted as regular quest item
+		T.UpdateItemButton(frame) -- clears our tint from a reused button
 		return
 	end
 	
