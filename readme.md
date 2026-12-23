@@ -50,6 +50,7 @@ It's amazing the lengths some will go to to win friends. Gaining the trust of fu
 - Added Nightclaw Druids: More Al'Aketh Ears (5 Al'Aketh Cultist's Ears for 200 reputation)
 - Loads only the Classic and Forever turnins; the later expansions' files are still in the DB folder
 - In the Reputation pane, mousing over a faction shows the tooltip when you have something to turn in for it
+- The reputation watch bar marks where your turnins would take you again, like the rested marker on the experience bar
 - Fixed errors for turnins whose items, currencies or factions the client doesn't have
 - Fixed quest items losing their border in bags, bank and loot
 

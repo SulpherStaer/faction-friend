@@ -116,6 +116,22 @@ for itemID in pairs(GFW_FactionFriend_DB.TurninsByItem) do
     if itemID ~= EAR then addon:TooltipAddItemInfo(anything, itemID) end
 end
 
+-- the bar's marker: hidden without turnins, at the edges, and before the bar has values
+local function markerPosition(value, max, potential)
+    local shown, position
+    local tick = {
+        SetShown = function(_, isShown) shown = isShown end,
+        SetPoint = function(_, _, _, _, x) position = x end,
+    }
+    local barFrame = { value = value, max = max, GetWidth = function() return 1000 end }
+    addon.UpdatePotentialTick({ potentialTick = tick, GetParent = function() return barFrame end }, potential)
+    return shown and position or nil
+end
+assert(markerPosition(2000, 8000, 400) == 300)
+assert(markerPosition(2000, 8000, 0) == nil)
+assert(markerPosition(2000, 8000, 6000) == nil)
+assert(markerPosition(nil, nil, 400) == nil)
+
 -- Stormwind's turnins use retail-only badges and currencies
 assert(addon:FactionPotential(STORMWIND, true) == 0)
 print("nightclaw_test: ok")

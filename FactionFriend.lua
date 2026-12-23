@@ -475,15 +475,41 @@ function T:SetupWatchBarOverlays()
 				bar:Hide()
 			end
 		end
+
+		-- same marker the experience bar uses for rested; drawn above the bar's border
+		local tick = CreateFrame("Button", nil, barFrame.OverlayFrame)
+		tick:SetNormalAtlas("UI-HUD-ExperienceBar-Frame-Pip")
+		tick:SetHighlightAtlas("UI-HUD-ExperienceBar-Frame-Pip-Mouseover", "ADD")
+		tick:SetSize(10, 14)
+		tick:EnableMouse(false) -- the bar under it handles hover and right-click
+		tick:Hide()
+		overlay.potentialTick = tick
+		barFrame:HookScript("OnEnter", function() tick:LockHighlight() end)
+		barFrame:HookScript("OnLeave", function() tick:UnlockHighlight() end)
+
 		hooksecurefunc(barFrame, "Update", T.ReputationStatusBarUpdate)
 	end
 
+end
+
+function T.UpdatePotentialTick(overlay, potential)
+	local barFrame = overlay:GetParent()
+	local tick = overlay.potentialTick
+	-- value and max are unset until the bar is first shown
+	local ratio = barFrame.max and (barFrame.value + potential) / barFrame.max or 0
+	-- the experience bar hides its marker at the edges too
+	local shown = potential > 0 and ratio >= 0.01 and ratio <= 0.99
+	tick:SetShown(shown)
+	if shown then
+		tick:SetPoint("CENTER", barFrame, "LEFT", ratio * barFrame:GetWidth(), EXHAUSTION_TICK_OFFSET_Y or 0)
+	end
 end
 
 function T.ReputationStatusBarUpdate()
 	if not T.Settings.ShowPotential then
 		for _, overlay in pairs(T.BarOverlays) do
 			overlay.potentialBar:Hide()
+			overlay.potentialTick:Hide()
 		end
 		return 
 	end
@@ -496,6 +522,7 @@ function T.ReputationStatusBarUpdate()
 	local factionID = factionData.factionID
 	local potential = T:FactionPotential(factionID, false, factionData)
 	for _, overlay in pairs(T.BarOverlays) do
+		T.UpdatePotentialTick(overlay, potential)
 		local bar = overlay.potentialBar
 		if potential > 0 then
 			bar:Show()
