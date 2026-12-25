@@ -48,6 +48,9 @@ function newFrame(_, _, parent)
     function frame:HookScript(name, handler)
         self.scripts[name] = handler
     end
+    function frame:SetVertexColor(...)
+        self.color = table.concat({ ... }, " ")
+    end
     function frame:SetPlaying(isPlaying)
         self.playing = isPlaying
     end
@@ -292,10 +295,17 @@ local function testBar()
     fire("BAG_UPDATE_DELAYED")
     settle()
     assert(bar.turninShading.shown and not bar.turninMarker.shown)
-    -- and it turns gold and shines, because that is enough for the next standing
-    assert(bar.turninGold.shown and bar.turninShine.shown and bar.turninPulse.playing)
 end
 testBar()
+
+local function testGold()
+    -- the 100 ears turn the bar gold and make it shine, because that is enough for the next standing
+    assert(bar.turninGold.shown and bar.turninShine.shown and bar.turninShine.pulse.playing)
+    -- the filled part pulses to the colour of the standing it reaches: 5,100 + 4,000 is Honored
+    local nextColor = bar.turninNextColor
+    assert(nextColor.shown and nextColor.pulse.playing and nextColor.color == "0 1 " .. 136 / 255, nextColor.color)
+end
+testGold()
 
 local function testBarColor()
     assert(bar.StatusBar.color == "0 1 0", "not coloured at login")
@@ -317,7 +327,8 @@ local function testSwitchingBar()
     watched, bar.factionID, bar.value, bar.max = factions[3], 576, 100, 3000
     bar:Update()
     assert(bar.turninShading.value == 150)
-    assert(not bar.turninGold.shown and not bar.turninShine.shown and not bar.turninPulse.playing)
+    assert(not bar.turninGold.shown and not bar.turninShine.shown and not bar.turninShine.pulse.playing)
+    assert(not bar.turninNextColor.shown and not bar.turninNextColor.pulse.playing)
 
     -- nothing to show with no faction tracked
     watched = nil

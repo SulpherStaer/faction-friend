@@ -4,7 +4,8 @@ By Gazmik Fizzwidget (http://github.com/fizzwidget/factionfriend). This version 
 
 - **Reputation bar.** Darker shading and a marker show where the bar would be if you handed in every turn-in item you
   own, including those in the bank. Hover over the bar to see which items, and the standing you would reach. Once you
-  have enough for the next standing, the shading pulses gold and the tooltip has something to say about it.
+  have enough for the next standing, the empty part pulses gold, the filled part pulses to the colour of the standing
+  you would reach, and the tooltip has something to say about it.
 - **Item marks.** Items you can hand in for reputation get a blue exclamation mark in bags, bank and loot windows.
 - **Item tooltips.** They say which factions want the item, your standing with them, who to bring it to and where, and
   how much one turn-in gives.
@@ -26,6 +27,10 @@ edit `Turnins.lua`.
 The amount is an estimate: the addon can't tell whether you have unlocked a turn-in yet.
 
 ## Version history
+
+### v. 14.5.0
+
+- With enough turn-ins for the next standing, the filled part of the bar now pulses to that standing's colour
 
 ### v. 14.4.0
 

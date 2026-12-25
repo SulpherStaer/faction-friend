@@ -40,6 +40,15 @@ Sil, 2026-12-25, version 14.4.0: the standing colours are correct, in the pane a
 wiki page Sil found, which took them from the Armory. The main bar swaps the game's coloured fill for the plain status
 bar texture (`colorBar`). `FACTION_BAR_COLORS` is left alone because the game also colours creature names with it.
 
+Sil was right that the addon once had these colours. Upstream's version 5.2.1 (commit `2167660`) had a setting for
+them, with darker shades (`FFF_FACTION_BAR_COLORS`), and dropped it in the 2025 rewrite because replacing the game's
+`FACTION_BAR_COLORS` caused taint errors. Ours never touches that table.
+
+Sil, 2026-12-25, version 14.5.0: with enough turn-ins for the next standing, the filled part pulses to the colour of the
+standing they reach (`turninNextColor`), in step with the gold. Sil saw it through a temporary command, not yet with a
+real pile of items: they had just reached Exalted with the Nightclaw Druids. The first try stayed invisible until the
+pulse moved to the top layer. Sil chose to keep the wiki's colours, though Revered and Exalted are close together.
+
 Known limit: a gain with a faction under a collapsed header may not switch the bar, because the game may leave it out
 of the faction list (upstream had the same limit).
 
