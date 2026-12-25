@@ -173,11 +173,14 @@ GetText = function(label)
     return label
 end
 UnitSex = function() end
-FACTION_BAR_COLORS = setmetatable({}, {
-    __index = function()
-        return newFrame()
-    end,
-})
+CreateColorFromHexString = function(hex)
+    local color = newFrame()
+    color.hex = hex
+    color.GetRGB = function()
+        return tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, tonumber(hex:sub(7, 8), 16) / 255
+    end
+    return color
+end
 GRAY_FONT_COLOR = newFrame()
 GRAY_FONT_COLOR.WrapTextInColorCode = function(_, text)
     return text
@@ -198,12 +201,11 @@ BLUE_FONT_COLOR = {
 local bar = newFrame()
 bar.OverlayFrame = newFrame()
 bar.StatusBar = newFrame()
-bar.StatusBar.GetStatusBarTexture = function()
-    return {
-        GetAtlas = function()
-            return "fill"
-        end,
-    }
+bar.StatusBar.ApplyPendingTextures = function(self)
+    self.color = "the game's own"
+end
+bar.StatusBar.SetStatusBarColor = function(self, ...)
+    self.color = table.concat({ ... }, " ")
 end
 CreateColor = function() end
 function bar.GetWidth()
@@ -227,6 +229,8 @@ BankPanelItemButtonMixin = { Refresh = function() end }
 ReputationEntryMixin = { Initialize = function() end, OnEnter = function() end, OnLeave = function() end }
 ReputationSubHeaderMixin = { OnEnter = function() end, OnLeave = function() end }
 ReputationFrame = newFrame()
+ReputationFrame.ReputationDetailFrame = newFrame()
+ReputationFrame.ReputationDetailFrame.RefreshStandingBar = function() end
 local extendMessage
 ChatFrameUtil = {
     AddMessageEventFilter = function(_, callback)
@@ -292,6 +296,20 @@ local function testBar()
     assert(bar.turninGold.shown and bar.turninShine.shown and bar.turninPulse.playing)
 end
 testBar()
+
+local function testBarColor()
+    assert(bar.StatusBar.color == "0 1 0", "not coloured at login")
+    -- reaching Exalted: the game sets its own fill once the animation is done
+    factions[2].reaction = 8
+    bar.StatusBar:ApplyPendingTextures()
+    assert(bar.StatusBar.color == "0 1 1", bar.StatusBar.color)
+    factions[2].reaction = 5
+    -- the animation can end after tracking stops
+    watched = nil
+    bar.StatusBar:ApplyPendingTextures()
+    watched = factions[2]
+end
+testBarColor()
 
 local function testSwitchingBar()
     -- another faction shows at once
@@ -530,9 +548,19 @@ local function testReputationPane()
     end
     local entry = newFrame()
     entry.Content = newFrame()
+    local shownColor
+    local paneBar = newFrame()
+    paneBar.UpdateBarColor = function(_, color)
+        shownColor = color.hex
+    end
+    entry.Content.ReputationBar = paneBar
     entry.elementData = factions[2]
     ReputationEntryMixin.Initialize(entry, factions[2])
-    assert(entry.turninIcon.shown == true)
+    assert(entry.turninIcon.shown == true and shownColor == "ff00ff00")
+    local sidePane = ReputationFrame.ReputationDetailFrame
+    sidePane.StandingBar = paneBar
+    sidePane:RefreshStandingBar({ reaction = 8 })
+    assert(shownColor == "ff00ffff")
     ReputationEntryMixin.OnEnter(entry)
     assert(GameTooltip.shown and tooltipLines[1] == "Nightclaw Druids")
     ReputationEntryMixin.OnLeave(entry)

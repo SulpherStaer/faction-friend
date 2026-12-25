@@ -61,8 +61,20 @@ end
 -- Faction tooltip, for the bar and the menu
 ------------------------------------------------------
 
+-- The Armory's colours, from warcraft.wiki.gg/wiki/Reputation: the game itself shows Friendly to Exalted in one green.
+local STANDING_COLORS = {
+    CreateColorFromHexString("ffcc2222"), -- Hated
+    CreateColorFromHexString("ffff0000"), -- Hostile
+    CreateColorFromHexString("ffee6622"), -- Unfriendly
+    CreateColorFromHexString("ffffff00"), -- Neutral
+    CreateColorFromHexString("ff00ff00"), -- Friendly
+    CreateColorFromHexString("ff00ff88"), -- Honored
+    CreateColorFromHexString("ff00ffcc"), -- Revered
+    CreateColorFromHexString("ff00ffff"), -- Exalted
+}
+
 function addon.getStandingLabel(reaction)
-    return GetText("FACTION_STANDING_LABEL" .. reaction, UnitSex("player")), FACTION_BAR_COLORS[reaction]
+    return GetText("FACTION_STANDING_LABEL" .. reaction, UnitSex("player")), STANDING_COLORS[reaction]
 end
 
 local function addStandingLine(tooltip, title, standing)
@@ -174,6 +186,18 @@ local function showGold(barFrame, isEnough)
     barFrame.turninPulse:SetPlaying(isEnough)
 end
 
+-- the plain texture takes a colour well; the game's own fills are already coloured, and tinting them looks dull
+local BAR_TEXTURE = "Interface/TargetingFrame/UI-StatusBar"
+
+local function colorBar(barFrame)
+    local faction = C_Reputation.GetWatchedFactionData()
+    local color = faction and STANDING_COLORS[faction.reaction]
+    if color then
+        barFrame.StatusBar:SetStatusBarTexture(BAR_TEXTURE)
+        barFrame.StatusBar:SetStatusBarColor(color:GetRGB())
+    end
+end
+
 local function updateHighlight(barFrame)
     local faction = C_Reputation.GetWatchedFactionData()
     local potential = 0
@@ -194,8 +218,9 @@ local function updateHighlight(barFrame)
     -- the bar's own GetValue() is still animating after a gain; value and max are where it will end
     local total = barFrame.value + potential
     showGold(barFrame, total >= barFrame.max)
-    shading:SetStatusBarTexture(barFrame.StatusBar:GetStatusBarTexture():GetAtlas())
-    shading:SetStatusBarColor(0.5, 0.5, 0.5, 1)
+    local red, green, blue = STANDING_COLORS[faction.reaction]:GetRGB()
+    shading:SetStatusBarTexture(BAR_TEXTURE)
+    shading:SetStatusBarColor(red / 2, green / 2, blue / 2)
     shading:SetMinMaxValues(0, barFrame.max)
     shading:SetValue(total)
 
@@ -304,6 +329,11 @@ local function addHighlight(barFrame)
     barFrame:HookScript("OnEnter", showBarTooltip)
     barFrame:HookScript("OnLeave", hideBarTooltip)
     hooksecurefunc(barFrame, "Update", onBarUpdate)
+    -- where the game sets its own fill, after the bar's animation has reached a new standing
+    hooksecurefunc(barFrame.StatusBar, "ApplyPendingTextures", function()
+        colorBar(barFrame)
+    end)
+    colorBar(barFrame)
     updateHighlight(barFrame)
 end
 

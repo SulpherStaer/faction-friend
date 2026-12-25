@@ -1,5 +1,22 @@
--- In the Reputation pane: marks factions you have turn-ins for, and moves Exalted ones to Inactive.
+-- The Reputation pane: standing colours, a mark on factions you have turn-ins for, and the clean-up button.
 local _, addon = ...
+
+------------------------------------------------------
+-- A colour for each standing
+------------------------------------------------------
+
+local function colorBar(bar, faction)
+    local _, color = addon.getStandingLabel(faction.reaction)
+    bar:UpdateBarColor(color)
+end
+
+-- a subheader's Initialize calls this one too
+hooksecurefunc(ReputationEntryMixin, "Initialize", function(entry, faction)
+    colorBar(entry.Content.ReputationBar, faction)
+end)
+hooksecurefunc(ReputationFrame.ReputationDetailFrame, "RefreshStandingBar", function(sidePane, faction)
+    colorBar(sidePane.StandingBar, faction)
+end)
 
 ------------------------------------------------------
 -- Factions you have turn-ins for

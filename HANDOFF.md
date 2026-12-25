@@ -16,7 +16,7 @@ search and expand/collapse buttons. The full old addon is commit `3d7a531`; look
 - `TrackedFaction.lua`: automatic tracking, the recent factions (saved per character) and the "more times" chat note.
   The client updates the standing before it prints the message, so the note counts from the new standing.
 - `FactionMenu.lua`: the right-click menu.
-- `ReputationPane.lua`: the icon, tooltip and clean-up button in the Reputation pane.
+- `ReputationPane.lua`: the standing colours, icon, tooltip and clean-up button in the Reputation pane.
 - `FactionFriend.lua`: what the turn-ins are worth, the tooltip, the bar, and the item marks.
 
 It is our own code now, on the full Lua standard. It handles only the standard Hated to Exalted standings: RankedBoost
@@ -35,6 +35,10 @@ bar's dark background, and brightens instead of fading: "MUUCH more gold".
 
 Sil, 2026-12-23, version 14.3.0: the item tooltips and the Reputation pane's icon, breakdown and clean-up button look
 good. The chat note was right: at 5,100/21,000 Revered it said 80 more turn-ins.
+
+Sil, 2026-12-25, version 14.4.0: the standing colours are correct, in the pane and on the main bar. They come from the
+wiki page Sil found, which took them from the Armory. The main bar swaps the game's coloured fill for the plain status
+bar texture (`colorBar`). `FACTION_BAR_COLORS` is left alone because the game also colours creature names with it.
 
 Known limit: a gain with a faction under a collapsed header may not switch the bar, because the game may leave it out
 of the faction list (upstream had the same limit).
