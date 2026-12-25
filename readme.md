@@ -28,6 +28,10 @@ The amount is an estimate: the addon can't tell whether you have unlocked a turn
 
 ## Version history
 
+### v. 14.5.2
+
+- The gold has the same texture as the rest of the bar
+
 ### v. 14.5.1
 
 - The coloured bar has the game's own texture again

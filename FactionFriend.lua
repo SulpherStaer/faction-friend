@@ -227,7 +227,7 @@ local PULSE_SECONDS = 1.2 -- one way
 local function updatePulse(pulse)
     local barFrame = pulse:GetParent()
     local progress = (1 - math.cos(GetTime() * math.pi / PULSE_SECONDS)) / 2
-    barFrame.turninShine:SetAlpha(progress)
+    barFrame.turninShine:SetAlpha(GLOW_STRENGTH + (1 - GLOW_STRENGTH) * progress)
     local red, green, blue = barFrame.turninColor:GetRGB()
     local nextRed, nextGreen, nextBlue = barFrame.turninNextColor:GetRGB()
     setFillColor(
@@ -315,9 +315,11 @@ local function hideBarTooltip(barFrame)
     GameTooltip:Hide()
 end
 
--- Drawn between the bar's dark background and its fill; behind the background, gold looks brown.
+-- A full bar in the fill's texture, drawn between the bar's dark background and its fill, so only the empty part shows.
 local function createBarLayer(barFrame, subLevel)
     local layer = barFrame.StatusBar:CreateTexture(nil, "BACKGROUND", nil, subLevel)
+    layer:SetAtlas(BAR_ATLAS)
+    layer:SetDesaturated(true)
     layer:SetAllPoints()
     layer:Hide()
     return layer
@@ -325,13 +327,13 @@ end
 
 local function addGold(barFrame)
     local gold = createBarLayer(barFrame, 2)
-    gold:SetColorTexture(1, 1, 1)
-    gold:SetGradient("VERTICAL", CreateColor(1, 0.72, 0, 1), CreateColor(1, 0.92, 0.4, 1))
+    gold:SetVertexColor(1, 0.82, 0.1)
     barFrame.turninGold = gold
 
-    -- brightens the gold and fades again; fading the gold itself would turn it brown
+    -- brightens the gold like the fill's glow, and more during the pulse; fading the gold itself would turn it brown
     local shine = createBarLayer(barFrame, 3)
-    shine:SetColorTexture(1, 1, 0.8, 0.5)
+    shine:SetVertexColor(1, 0.9, 0.4)
+    shine:SetBlendMode("ADD")
     barFrame.turninShine = shine
 
     local pulse = CreateFrame("Frame", nil, barFrame)

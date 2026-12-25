@@ -201,7 +201,6 @@ bar.StatusBar = newFrame()
 bar.StatusBar.ApplyPendingTextures = function(self)
     self.color = "the game's own"
 end
-CreateColor = function() end
 local now = 0
 GetTime = function()
     return now

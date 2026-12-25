@@ -18,7 +18,6 @@ read_globals = {
     "C_Timer",
     "ChatFrameUtil",
     "ContainerFrameItemButtonMixin",
-    "CreateColor",
     "CreateColorFromHexString",
     "CreateFrame",
     "EXHAUSTION_TICK_OFFSET_Y",

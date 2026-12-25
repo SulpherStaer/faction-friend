@@ -53,6 +53,9 @@ end that grew with the bar, plain white with a gradient looked nothing like it, 
 dull. Sil compared the options in game and chose the game's fill with the same picture added on top at half strength
 (`turninGlow`). The pulse now changes the bar's own colour (`updatePulse`) instead of laying a second texture over it.
 
+Sil, 2026-12-25, version 14.5.2: the gold has the bar's own texture too, as if the rest of the bar had filled up with gold
+(`createBarLayer`). Seen with the pulse through a temporary command: "YES! PERFECT".
+
 Known limit: a gain with a faction under a collapsed header may not switch the bar, because the game may leave it out
 of the faction list (upstream had the same limit).
 

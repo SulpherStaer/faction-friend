@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Version: 14.5.1
+## Version: 14.5.2
 ## Author: Gazmik Fizzwidget
 ## X-Website: http://fizzwidget.com/factionfriend
 ## Title: Fizzwidget FactionFriend
