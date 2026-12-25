@@ -48,19 +48,13 @@ function newFrame(_, _, parent)
     function frame:HookScript(name, handler)
         self.scripts[name] = handler
     end
-    function frame:SetVertexColor(...)
-        self.color = table.concat({ ... }, " ")
+    function frame:SetStatusBarColor(red, green, blue)
+        self.color = ("%.2f %.2f %.2f"):format(red, green, blue)
     end
-    function frame:SetPlaying(isPlaying)
-        self.playing = isPlaying
+    function frame:GetParent()
+        return self.parent
     end
     function frame.CreateTexture()
-        return newFrame()
-    end
-    function frame.CreateAnimationGroup()
-        return newFrame()
-    end
-    function frame.CreateAnimation()
         return newFrame()
     end
     return setmetatable(frame, {
@@ -207,10 +201,11 @@ bar.StatusBar = newFrame()
 bar.StatusBar.ApplyPendingTextures = function(self)
     self.color = "the game's own"
 end
-bar.StatusBar.SetStatusBarColor = function(self, ...)
-    self.color = table.concat({ ... }, " ")
-end
 CreateColor = function() end
+local now = 0
+GetTime = function()
+    return now
+end
 function bar.GetWidth()
     return 1000
 end
@@ -262,6 +257,7 @@ local function testBar()
     -- logging in before the game has filled the bar
     owned[EAR] = 12
     fire("PLAYER_LOGIN")
+    assert(bar.StatusBar.color == "0.00 1.00 0.00", "not coloured at login")
     assert(bar.turninShading.shown == false and bar.turninMarker.shown == false)
 
     -- 12 ears are 2 turn-ins of 200; the shading and the marker end at the same place
@@ -300,19 +296,22 @@ testBar()
 
 local function testGold()
     -- the 100 ears turn the bar gold and make it shine, because that is enough for the next standing
-    assert(bar.turninGold.shown and bar.turninShine.shown and bar.turninShine.pulse.playing)
-    -- the filled part pulses to the colour of the standing it reaches: 5,100 + 4,000 is Honored
-    local nextColor = bar.turninNextColor
-    assert(nextColor.shown and nextColor.pulse.playing and nextColor.color == "0 1 " .. 136 / 255, nextColor.color)
+    assert(bar.turninGold.shown and bar.turninShine.shown and bar.turninPulse.shown)
+    assert(bar.turninShading.color == "0.00 0.50 0.00", "the shading is half as bright")
+    -- the filled part pulses to the colour of the standing it reaches and back: 5,100 + 4,000 is Honored
+    for seconds, color in pairs({ [0] = "0.00 1.00 0.00", [1.2] = "0.00 1.00 0.53", [2.4] = "0.00 1.00 0.00" }) do
+        now = seconds
+        bar.turninPulse.scripts.OnUpdate(bar.turninPulse)
+        assert(bar.StatusBar.color == color, bar.StatusBar.color)
+    end
 end
 testGold()
 
 local function testBarColor()
-    assert(bar.StatusBar.color == "0 1 0", "not coloured at login")
     -- reaching Exalted: the game sets its own fill once the animation is done
     factions[2].reaction = 8
     bar.StatusBar:ApplyPendingTextures()
-    assert(bar.StatusBar.color == "0 1 1", bar.StatusBar.color)
+    assert(bar.StatusBar.color == "0.00 1.00 1.00", bar.StatusBar.color)
     factions[2].reaction = 5
     -- the animation can end after tracking stops
     watched = nil
@@ -322,13 +321,15 @@ end
 testBarColor()
 
 local function testSwitchingBar()
+    -- caught halfway through the pulse
+    bar.StatusBar.color = "in between"
     -- another faction shows at once
     owned = { [21377] = 5 }
     watched, bar.factionID, bar.value, bar.max = factions[3], 576, 100, 3000
     bar:Update()
     assert(bar.turninShading.value == 150)
-    assert(not bar.turninGold.shown and not bar.turninShine.shown and not bar.turninShine.pulse.playing)
-    assert(not bar.turninNextColor.shown and not bar.turninNextColor.pulse.playing)
+    assert(not bar.turninGold.shown and not bar.turninShine.shown and not bar.turninPulse.shown)
+    assert(bar.StatusBar.color ~= "in between", "the pulse left its colour behind")
 
     -- nothing to show with no faction tracked
     watched = nil

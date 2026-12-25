@@ -38,6 +38,7 @@ read_globals = {
     "GetLootSlotInfo",
     "GetLootSlotLink",
     "GetText",
+    "GetTime",
     "HIGHLIGHT_FONT_COLOR",
     "InCombatLockdown",
     "LootFrameElementMixin",

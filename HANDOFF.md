@@ -37,8 +37,8 @@ Sil, 2026-12-23, version 14.3.0: the item tooltips and the Reputation pane's ico
 good. The chat note was right: at 5,100/21,000 Revered it said 80 more turn-ins.
 
 Sil, 2026-12-25, version 14.4.0: the standing colours are correct, in the pane and on the main bar. They come from the
-wiki page Sil found, which took them from the Armory. The main bar swaps the game's coloured fill for the plain status
-bar texture (`colorBar`). `FACTION_BAR_COLORS` is left alone because the game also colours creature names with it.
+wiki page Sil found, which took them from the Armory. The main bar takes the colour out of one of the game's own fills and
+tints it (`colorBar`). `FACTION_BAR_COLORS` is left alone because the game also colours creature names with it.
 
 Sil was right that the addon once had these colours. Upstream's version 5.2.1 (commit `2167660`) had a setting for
 them, with darker shades (`FFF_FACTION_BAR_COLORS`), and dropped it in the 2025 rewrite because replacing the game's
@@ -46,8 +46,12 @@ them, with darker shades (`FFF_FACTION_BAR_COLORS`), and dropped it in the 2025 
 
 Sil, 2026-12-25, version 14.5.0: with enough turn-ins for the next standing, the filled part pulses to the colour of the
 standing they reach (`turninNextColor`), in step with the gold. Sil saw it through a temporary command, not yet with a
-real pile of items: they had just reached Exalted with the Nightclaw Druids. The first try stayed invisible until the
-pulse moved to the top layer. Sil chose to keep the wiki's colours, though Revered and Exalted are close together.
+real pile of items: they had just reached Exalted with the Nightclaw Druids. Sil chose to keep the wiki's colours, though Revered and Exalted are close together.
+
+Sil, 2026-12-25, version 14.5.1: the main bar must look like the game's own. The generic `UI-StatusBar` had a dark right
+end that grew with the bar, plain white with a gradient looked nothing like it, and the game's fill greyed and tinted was
+dull. Sil compared the options in game and chose the game's fill with the same picture added on top at half strength
+(`turninGlow`). The pulse now changes the bar's own colour (`updatePulse`) instead of laying a second texture over it.
 
 Known limit: a gain with a faction under a collapsed header may not switch the bar, because the game may leave it out
 of the faction list (upstream had the same limit).

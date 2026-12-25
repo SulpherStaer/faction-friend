@@ -28,6 +28,10 @@ The amount is an estimate: the addon can't tell whether you have unlocked a turn
 
 ## Version history
 
+### v. 14.5.1
+
+- The coloured bar has the game's own texture again
+
 ### v. 14.5.0
 
 - With enough turn-ins for the next standing, the filled part of the bar now pulses to that standing's colour

@@ -184,28 +184,58 @@ end)
 -- Reputation bar
 ------------------------------------------------------
 
--- Once the turn-ins are enough for the next standing, the empty part turns to shining gold, and the
--- filled part pulses to the colour of the standing they reach.
-local function showGold(barFrame, isEnough)
-    barFrame.turninGold:SetShown(isEnough)
-    for _, layer in ipairs({ barFrame.turninShine, barFrame.turninNextColor }) do
-        layer:SetShown(isEnough)
-        layer.pulse:SetPlaying(isEnough)
-    end
+-- One of the game's own fills, which should be the lightest once its colour is taken out; the tint gives it a new one.
+local BAR_ATLAS = "UI-HUD-ExperienceBar-Fill-Reputation-Faction-Yellow"
+local GLOW_STRENGTH = 0.5 -- Sil compared 0, 0.5 and 1 in game
+
+local function setBarTexture(statusBar)
+    statusBar:SetStatusBarTexture(BAR_ATLAS)
+    statusBar:SetStatusBarDesaturated(true)
 end
 
--- the plain texture takes a colour well; the game's own fills are already coloured, and tinting them looks dull
-local BAR_TEXTURE = "Interface/TargetingFrame/UI-StatusBar"
+-- Tinting can only darken the fill, so the same picture in the same colour is added on top to brighten it.
+local function setFillColor(barFrame, red, green, blue)
+    barFrame.StatusBar:SetStatusBarColor(red, green, blue)
+    barFrame.turninGlow:SetVertexColor(red, green, blue, GLOW_STRENGTH)
+end
 
 local function colorBar(barFrame)
     local faction = C_Reputation.GetWatchedFactionData()
     local color = faction and STANDING_COLORS[faction.reaction]
     if color then
-        barFrame.StatusBar:SetStatusBarTexture(BAR_TEXTURE)
-        barFrame.StatusBar:SetStatusBarColor(color:GetRGB())
-        -- always exactly as long as the fill
-        barFrame.turninNextColor:SetAllPoints(barFrame.StatusBar:GetStatusBarTexture())
+        setBarTexture(barFrame.StatusBar)
+        barFrame.turninGlow:SetAtlas(BAR_ATLAS)
+        barFrame.turninGlow:SetAllPoints(barFrame.StatusBar:GetStatusBarTexture())
+        setFillColor(barFrame, color:GetRGB())
+        barFrame.turninColor = color
     end
+end
+
+-- Once the turn-ins are enough for the next standing, the empty part turns to shining gold, and the
+-- filled part pulses to the colour of the standing they reach.
+local function showGold(barFrame, isEnough)
+    barFrame.turninGold:SetShown(isEnough)
+    barFrame.turninShine:SetShown(isEnough)
+    barFrame.turninPulse:SetShown(isEnough)
+    if not isEnough and barFrame.turninColor then
+        setFillColor(barFrame, barFrame.turninColor:GetRGB()) -- the pulse may have stopped halfway
+    end
+end
+
+local PULSE_SECONDS = 1.2 -- one way
+
+local function updatePulse(pulse)
+    local barFrame = pulse:GetParent()
+    local progress = (1 - math.cos(GetTime() * math.pi / PULSE_SECONDS)) / 2
+    barFrame.turninShine:SetAlpha(progress)
+    local red, green, blue = barFrame.turninColor:GetRGB()
+    local nextRed, nextGreen, nextBlue = barFrame.turninNextColor:GetRGB()
+    setFillColor(
+        barFrame,
+        red + (nextRed - red) * progress,
+        green + (nextGreen - green) * progress,
+        blue + (nextBlue - blue) * progress
+    )
 end
 
 local function updateHighlight(barFrame)
@@ -227,11 +257,10 @@ local function updateHighlight(barFrame)
 
     -- the bar's own GetValue() is still animating after a gain; value and max are where it will end
     local total = barFrame.value + potential
+    barFrame.turninNextColor = STANDING_COLORS[getReaction(faction.currentStanding + potential)]
     showGold(barFrame, total >= barFrame.max)
-    local nextColor = STANDING_COLORS[getReaction(faction.currentStanding + potential)]
-    barFrame.turninNextColor:SetVertexColor(nextColor:GetRGB())
     local red, green, blue = STANDING_COLORS[faction.reaction]:GetRGB()
-    shading:SetStatusBarTexture(BAR_TEXTURE)
+    setBarTexture(shading)
     shading:SetStatusBarColor(red / 2, green / 2, blue / 2)
     shading:SetMinMaxValues(0, barFrame.max)
     shading:SetValue(total)
@@ -294,16 +323,6 @@ local function createBarLayer(barFrame, subLevel)
     return layer
 end
 
-local function addPulse(layer)
-    layer.pulse = layer:CreateAnimationGroup()
-    layer.pulse:SetLooping("BOUNCE")
-    local fade = layer.pulse:CreateAnimation("Alpha")
-    fade:SetFromAlpha(0)
-    fade:SetToAlpha(1)
-    fade:SetDuration(1.2)
-    fade:SetSmoothing("IN_OUT")
-end
-
 local function addGold(barFrame)
     local gold = createBarLayer(barFrame, 2)
     gold:SetColorTexture(1, 1, 1)
@@ -313,14 +332,12 @@ local function addGold(barFrame)
     -- brightens the gold and fades again; fading the gold itself would turn it brown
     local shine = createBarLayer(barFrame, 3)
     shine:SetColorTexture(1, 1, 0.8, 0.5)
-    addPulse(shine)
     barFrame.turninShine = shine
 
-    -- the top layer: setting the fill's texture seems to raise the fill out of its own low layer
-    local nextColor = barFrame.StatusBar:CreateTexture(nil, "OVERLAY")
-    nextColor:SetTexture(BAR_TEXTURE)
-    addPulse(nextColor)
-    barFrame.turninNextColor = nextColor
+    local pulse = CreateFrame("Frame", nil, barFrame)
+    pulse:Hide()
+    pulse:SetScript("OnUpdate", updatePulse) -- runs only while shown
+    barFrame.turninPulse = pulse
 end
 
 local function addHighlight(barFrame)
@@ -330,6 +347,12 @@ local function addHighlight(barFrame)
     shading:EnableMouse(false)
     barFrame.turninShading = shading
     addGold(barFrame)
+
+    -- the top layer: setting the fill's texture seems to raise the fill out of its own low layer
+    local glow = barFrame.StatusBar:CreateTexture(nil, "OVERLAY")
+    glow:SetDesaturated(true)
+    glow:SetBlendMode("ADD")
+    barFrame.turninGlow = glow
 
     -- the experience bar's rested marker; on the overlay so it draws above the border
     local marker = CreateFrame("Button", nil, barFrame.OverlayFrame)
