@@ -72,6 +72,26 @@ local function parseChange(message)
     end
 end
 
+-- Most quests for one of these raise its whole group at once, by amounts that never repeat,
+-- so they neither switch the bar nor get the "more times" note. Forever has four cities a side.
+local GROUP_FACTIONS = {
+    [469] = true, -- Alliance
+    [72] = true, -- Stormwind
+    [47] = true, -- Ironforge
+    [69] = true, -- Darnassus
+    [54] = true, -- Gnomeregan Exiles
+    [67] = true, -- Horde
+    [76] = true, -- Orgrimmar
+    [68] = true, -- Undercity
+    [81] = true, -- Thunder Bluff
+    [530] = true, -- Darkspear Trolls
+    [169] = true, -- Steamwheedle Cartel
+    [21] = true, -- Booty Bay
+    [577] = true, -- Everlook
+    [369] = true, -- Gadgetzan
+    [470] = true, -- Ratchet
+}
+
 local pendingChanges = {}
 
 -- One kill or quest can raise several factions; track the active one that gained the most.
@@ -83,7 +103,8 @@ local function handlePendingChanges()
         local faction, index = findFaction(change.name)
         if faction then
             addToRecents(faction.factionID)
-            if change.gain > bestAmount and C_Reputation.IsFactionActive(index) then
+            local canSwitch = not GROUP_FACTIONS[faction.factionID] and C_Reputation.IsFactionActive(index)
+            if canSwitch and change.gain > bestAmount then
                 bestAmount, bestFactionID = change.gain, faction.factionID
             end
         end
@@ -111,7 +132,7 @@ end)
 ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_COMBAT_FACTION_CHANGE", function(_, _, message, ...)
     local name, gain = parseChange(message)
     local faction = name and gain > 0 and findFaction(name)
-    if not faction or faction.reaction == MAX_REPUTATION_REACTION then
+    if not faction or faction.reaction == MAX_REPUTATION_REACTION or GROUP_FACTIONS[faction.factionID] then
         return false
     end
     local times = math.ceil((faction.nextReactionThreshold - faction.currentStanding) / gain)

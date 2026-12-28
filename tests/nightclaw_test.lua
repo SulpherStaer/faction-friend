@@ -532,6 +532,15 @@ local function testTracking()
         C_Reputation.SetWatchedFactionByID(factionID)
     end
     assert(recents() == "1003 1004 1005 1006 1007 1008 1009 1010")
+
+    -- a city that gains with its group never switches the bar; a smaller gain elsewhere still does
+    factions[5] = { factionID = 72, name = "Stormwind", reaction = 4, currentStanding = 0 }
+    watched = factions[2]
+    gain(chat.increased:format("Stormwind", 250))
+    assert(watched == factions[2] and recents():find(" 72$"), recents())
+    gain(chat.increased:format("Stormwind", 250), chat.increased:format("Argent Dawn", 25))
+    assert(watched == factions[4])
+    factions[5] = nil
 end
 testTracking()
 
@@ -547,6 +556,11 @@ local function testMessage()
     expectMessage(chat.decreased:format("Nightclaw Druids", 200))
     expectMessage(chat.increased:format("Newfolk", 200))
     expectMessage("You feel popular.")
+    -- a city that gains with its group gets no note: quests raise it by amounts that never repeat
+    factions[5] =
+        { factionID = 72, name = "Stormwind", reaction = 4, currentStanding = 0, nextReactionThreshold = 3000 }
+    expectMessage(chat.increased:format("Stormwind", 250))
+    factions[5] = nil
     factions[2].reaction = 8
     expectMessage(chat.increased:format("Nightclaw Druids", 200))
     factions[2].reaction = 5
