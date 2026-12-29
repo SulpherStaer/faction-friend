@@ -90,6 +90,7 @@ local GROUP_FACTIONS = {
     [577] = true, -- Everlook
     [369] = true, -- Gadgetzan
     [470] = true, -- Ratchet
+    [2827] = true, -- Powderfuse
 }
 
 local pendingChanges = {}

@@ -19,7 +19,8 @@ search and expand/collapse buttons. The full old addon is commit `3d7a531`; look
   2026-12-28): most quests raise all four of a group at once, by amounts that never repeat. Sil saw it work in
   game the same day (14.6.0). They still enter the recent factions. IDs confirmed on Forever: Booty Bay's 21 (Sil
   printed it), and the Alliance cities and other three towns (in Sil's saved recents). The Horde's and the three
-  group IDs are the standard ones, unchecked.
+  group IDs are the standard ones, unchecked. Powderfuse (2827, Forever's own Steamwheedle town) joined in 14.6.1; its
+  ID is from the installed QuestCompletist's `Forever/qcQuest.lua` and Sil's saved recents.
 - `FactionMenu.lua`: the right-click menu.
 - `ReputationPane.lua`: the standing colours, icon, tooltip and clean-up button in the Reputation pane.
 - `FactionFriend.lua`: what the turn-ins are worth, the tooltip, the bar, and the item marks.
